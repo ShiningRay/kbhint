@@ -1,0 +1,87 @@
+{
+  "id": "ansi60",
+  "name": "ANSI 60%",
+  "rows": [
+    {
+      "keys": [
+        { "code": "Backquote" },
+        { "code": "Digit1" },
+        { "code": "Digit2" },
+        { "code": "Digit3" },
+        { "code": "Digit4" },
+        { "code": "Digit5" },
+        { "code": "Digit6" },
+        { "code": "Digit7" },
+        { "code": "Digit8" },
+        { "code": "Digit9" },
+        { "code": "Digit0" },
+        { "code": "Minus" },
+        { "code": "Equal" },
+        { "code": "Backspace", "width": 2 }
+      ]
+    },
+    {
+      "keys": [
+        { "code": "Tab", "width": 1.5 },
+        { "code": "KeyQ" },
+        { "code": "KeyW" },
+        { "code": "KeyE" },
+        { "code": "KeyR" },
+        { "code": "KeyT" },
+        { "code": "KeyY" },
+        { "code": "KeyU" },
+        { "code": "KeyI" },
+        { "code": "KeyO" },
+        { "code": "KeyP" },
+        { "code": "BracketLeft" },
+        { "code": "BracketRight" },
+        { "code": "Backslash", "width": 1.5 }
+      ]
+    },
+    {
+      "keys": [
+        { "code": "CapsLock", "width": 1.75 },
+        { "code": "KeyA" },
+        { "code": "KeyS" },
+        { "code": "KeyD" },
+        { "code": "KeyF" },
+        { "code": "KeyG" },
+        { "code": "KeyH" },
+        { "code": "KeyJ" },
+        { "code": "KeyK" },
+        { "code": "KeyL" },
+        { "code": "Semicolon" },
+        { "code": "Quote" },
+        { "code": "Enter", "width": 2.25 }
+      ]
+    },
+    {
+      "keys": [
+        { "code": "ShiftLeft", "width": 2.25 },
+        { "code": "KeyZ" },
+        { "code": "KeyX" },
+        { "code": "KeyC" },
+        { "code": "KeyV" },
+        { "code": "KeyB" },
+        { "code": "KeyN" },
+        { "code": "KeyM" },
+        { "code": "Comma" },
+        { "code": "Period" },
+        { "code": "Slash" },
+        { "code": "ShiftRight", "width": 2.75 }
+      ]
+    },
+    {
+      "keys": [
+        { "code": "ControlLeft", "width": 1.25 },
+        { "code": "MetaLeft", "width": 1.25 },
+        { "code": "AltLeft", "width": 1.25 },
+        { "code": "Space", "width": 6.25 },
+        { "code": "AltRight", "width": 1.25 },
+        { "code": "MetaRight", "width": 1.25 },
+        { "code": "ContextMenu", "width": 1.25 },
+        { "code": "ControlRight", "width": 1.25 }
+      ]
+    }
+  ]
+}

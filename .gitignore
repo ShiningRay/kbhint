@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.npm-cache/
+.vscode-dev/
+.vscode-ext/
+.vscode-test/
+*.vsix
+coverage/
+.DS_Store

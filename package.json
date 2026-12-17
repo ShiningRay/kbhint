@@ -1,0 +1,166 @@
+{
+  "name": "kbhint",
+  "displayName": "kbhint",
+  "description": "Mode-aware keyboard shortcut hints for VS Code and VSCodeVim",
+  "version": "0.1.0",
+  "publisher": "kbhint",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "vim",
+    "vscodevim",
+    "keyboard",
+    "shortcuts",
+    "cheatsheet"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "kbhint.showKeyboard",
+        "title": "kbhint: Show Keyboard"
+      },
+      {
+        "command": "kbhint.importKeybindings",
+        "title": "kbhint: Import VS Code Keybindings"
+      },
+      {
+        "command": "kbhint.importVimSettings",
+        "title": "kbhint: Import VSCodeVim Key Mappings"
+      },
+      {
+        "command": "kbhint.diagnoseNativeHelper",
+        "title": "kbhint: Diagnose Keyboard Listener"
+      },
+      {
+        "command": "kbhint.openAccessibilitySettings",
+        "title": "kbhint: Open Accessibility Settings"
+      },
+      {
+        "command": "kbhint.toggleListening",
+        "title": "kbhint: Toggle Global Key Listening"
+      },
+      {
+        "command": "kbhint.cycleManualMode",
+        "title": "kbhint: Cycle Manual Vim Mode"
+      }
+    ],
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "kbhintPanel",
+          "title": "kbhint",
+          "icon": "media/kbhint.svg"
+        }
+      ]
+    },
+    "views": {
+      "kbhintPanel": [
+        {
+          "id": "kbhint.keyboard",
+          "type": "webview",
+          "name": "Keyboard"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "kbhint",
+      "properties": {
+        "kbhint.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable kbhint. Requires a window reload after changing."
+        },
+        "kbhint.layout": {
+          "type": "string",
+          "enum": [
+            "ansi60"
+          ],
+          "default": "ansi60",
+          "description": "Keyboard layout to render."
+        },
+        "kbhint.showOnlyMapped": {
+          "type": "boolean",
+          "default": false,
+          "description": "Dim keys without a mapping in the current mode."
+        },
+        "kbhint.prefixTimeout": {
+          "type": "number",
+          "default": 1000,
+          "minimum": 100,
+          "maximum": 10000,
+          "description": "Milliseconds before an incomplete Vim prefix is reset."
+        },
+        "kbhint.nativeListener": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "on",
+            "off"
+          ],
+          "default": "auto",
+          "description": "Listen for global Ctrl/Alt/Shift key events. 'auto' enables the listener when a native helper is available."
+        },
+        "kbhint.maxHelperRestarts": {
+          "type": "number",
+          "default": 3,
+          "minimum": 0,
+          "maximum": 10,
+          "description": "Maximum consecutive native helper restarts before falling back to manual buttons."
+        },
+        "kbhint.vimModePollInterval": {
+          "type": "number",
+          "default": 100,
+          "minimum": 50,
+          "maximum": 2000,
+          "description": "How often the VSCodeVim mode is polled, in milliseconds."
+        },
+        "kbhint.import.vimSettings": {
+          "type": "boolean",
+          "default": true,
+          "description": "Import key mappings from VSCodeVim settings."
+        },
+        "kbhint.import.vscodeKeybindings": {
+          "type": "boolean",
+          "default": true,
+          "description": "Import keybindings from the user keybindings file, enabled extensions and the default keybindings document."
+        },
+        "kbhint.mappings": {
+          "type": "array",
+          "default": [],
+          "description": "User mappings. Each item: { \"modes\"?: [\"Normal\"|\"Insert\"|\"Visual\"|...], \"keys\": \"dd\" or [\"d\",\"d\"], \"label\": string, \"icon\"?: string, \"description\"?: string }."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "vscode:prepublish": "npm run build",
+    "package": "vsce package --allow-missing-repository"
+  },
+  "dependencies": {
+    "uiohook-napi": "^1.5.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.85.0",
+    "@vscode/vsce": "^3.0.0",
+    "esbuild": "^0.25.0",
+    "jsdom": "^26.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

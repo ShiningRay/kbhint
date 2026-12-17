@@ -1,0 +1,198 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { InputStateMachine, TimerScheduler } from '../../src/core/inputStateMachine';
+import { MappingRegistry } from '../../src/core/mappingRegistry';
+import { token, hint } from '../helpers';
+
+class FakeScheduler implements TimerScheduler {
+  private callbacks = new Map<number, () => void>();
+  private nextId = 1;
+
+  setTimeout(callback: () => void): unknown {
+    const id = this.nextId++;
+    this.callbacks.set(id, callback);
+    return id;
+  }
+
+  clearTimeout(handle: unknown): void {
+    this.callbacks.delete(handle as number);
+  }
+
+  fire(): void {
+    const [id, callback] = [...this.callbacks.entries()][0] ?? [];
+    if (id !== undefined && callback !== undefined) {
+      this.callbacks.delete(id);
+      callback();
+    }
+  }
+
+  get pending(): number {
+    return this.callbacks.size;
+  }
+}
+
+function setup(): {
+  registry: MappingRegistry;
+  scheduler: FakeScheduler;
+  machine: InputStateMachine;
+} {
+  const registry = new MappingRegistry();
+  registry.setSourceHints('builtin', [
+    hint('h', 'Normal', 'h', { label: '左移', icon: 'motion-left' }),
+    hint('d', 'Normal', 'd', { label: '删除' }),
+    hint('dd', 'Normal', 'dd', { label: '删除行' }),
+    hint('dw', 'Normal', 'dw', { label: '删除词' }),
+    hint('cw', 'Normal', '<C-w>', { label: '窗口' }),
+    hint('cws', 'Normal', '<C-w>s', { label: '分屏' }),
+    hint('g', 'Normal', 'g', { label: '跳转' }),
+    hint('gg', 'Normal', 'gg', { label: '文件首' }),
+    hint('G', 'Normal', 'G', { label: '文件尾' }),
+    hint('esc', 'Insert', '<Esc>', { label: '返回' }),
+  ]);
+  const scheduler = new FakeScheduler();
+  const machine = new InputStateMachine({ registry, scheduler, prefixTimeoutMs: 1000 });
+  return { registry, scheduler, machine };
+}
+
+describe('InputStateMachine', () => {
+  let ctx: ReturnType<typeof setup>;
+
+  beforeEach(() => {
+    ctx = setup();
+  });
+
+  it('starts in Normal mode with the base layer', () => {
+    const view = ctx.machine.getView();
+    expect(view.mode).toBe('Normal');
+    expect(view.caps['h'].state).toBe('mapped');
+    expect(view.caps['h'].label).toBe('左移');
+    expect(view.caps['d'].hasMore).toBe(true);
+    expect(view.caps['g'].state).toBe('mapped');
+    expect(view.caps['control'].state).toBe('idle');
+  });
+
+  it('switches to the Ctrl layer while Ctrl is held', () => {
+    ctx.machine.keyDown(token('control'));
+    let view = ctx.machine.getView();
+    expect(view.modifiers).toEqual(['Ctrl']);
+    expect(view.caps['control'].state).toBe('modifier');
+    expect(view.caps['w'].label).toBe('窗口');
+    expect(view.caps['h']).toBeUndefined();
+
+    ctx.machine.keyUp(token('control'));
+    view = ctx.machine.getView();
+    expect(view.modifiers).toEqual([]);
+    expect(view.caps['h'].state).toBe('mapped');
+  });
+
+  it('enters prefix state and shows next keys', () => {
+    ctx.machine.keyDown(token('d'));
+    let view = ctx.machine.getView();
+    expect(view.prefix).toEqual(['d']);
+    expect(view.caps['d'].state).toBe('active');
+
+    ctx.machine.keyUp(token('d'));
+    view = ctx.machine.getView();
+    expect(view.caps['d'].state).toBe('next');
+    expect(view.caps['w'].state).toBe('next');
+    expect(view.caps['w'].label).toBe('删除词');
+
+    ctx.machine.keyDown(token('w'));
+    view = ctx.machine.getView();
+    expect(view.prefix).toEqual([]);
+    expect(view.caps['w'].state).toBe('active');
+
+    ctx.machine.keyUp(token('w'));
+    expect(ctx.machine.getView().caps['w']).toBeUndefined();
+  });
+
+  it('matches chords with modifiers', () => {
+    ctx.machine.keyDown(token('control'));
+    ctx.machine.keyDown(token('w', ['Ctrl']));
+    expect(ctx.machine.getView().prefix).toEqual(['<C-w>']);
+    ctx.machine.keyUp(token('w', ['Ctrl']));
+
+    ctx.machine.keyDown(token('s'));
+    expect(ctx.machine.getView().prefix).toEqual([]);
+  });
+
+  it('keeps an unknown continuation and resets on timeout', () => {
+    ctx.machine.keyDown(token('d'));
+    expect(ctx.scheduler.pending).toBe(1);
+    ctx.machine.keyDown(token('x'));
+    expect(ctx.machine.getView().prefix).toEqual(['d']);
+
+    ctx.scheduler.fire();
+    expect(ctx.machine.getView().prefix).toEqual([]);
+  });
+
+  it('clears modifiers, prefix and pressed key on blur', () => {
+    ctx.machine.keyDown(token('control'));
+    ctx.machine.keyDown(token('d'));
+    ctx.machine.handleBlur();
+    const view = ctx.machine.getView();
+    expect(view.modifiers).toEqual([]);
+    expect(view.prefix).toEqual([]);
+    expect(view.caps['control'].state).toBe('idle');
+  });
+
+  it('reconciles Shift with Vim case semantics', () => {
+    // Without Shift, the `g` prefix wins the shared physical key.
+    expect(ctx.machine.getView().caps['g'].label).toBe('跳转');
+    expect(ctx.machine.getView().caps['g'].hasMore).toBe(true);
+
+    ctx.machine.keyDown(token('shift'));
+    const view = ctx.machine.getView();
+    expect(view.modifiers).toEqual(['Shift']);
+    expect(view.caps['g'].label).toBe('文件尾');
+    expect(view.caps['h']).toBeUndefined();
+  });
+
+  it('shows Ctrl+Shift mappings that fold Shift into the key', () => {
+    ctx.registry.setSourceHints('builtin', [
+      hint('cp', 'Normal', '<C-P>', { label: '命令面板' }),
+    ]);
+    ctx.machine.keyDown(token('control'));
+    ctx.machine.keyDown(token('shift'));
+    const view = ctx.machine.getView();
+    expect(view.modifiers).toEqual(['Ctrl', 'Shift']);
+    expect(view.caps['p'].label).toBe('命令面板');
+  });
+
+  it('supports manual mode and manual modifiers as a fallback', () => {
+    ctx.machine.setManualMode('Insert');
+    let view = ctx.machine.getView();
+    expect(view.mode).toBe('Insert');
+    expect(view.manualMode).toBe(true);
+    expect(view.caps['escape'].label).toBe('返回');
+
+    ctx.machine.toggleManualModifier('Shift');
+    view = ctx.machine.getView();
+    expect(view.modifiers).toEqual(['Shift']);
+    expect(view.manualModifiers).toEqual(['Shift']);
+
+    ctx.machine.setManualMode(null);
+    expect(ctx.machine.getView().mode).toBe('Normal');
+    expect(ctx.machine.getManualMode()).toBeNull();
+  });
+
+  it('recomputes after registry changes', () => {
+    ctx.registry.setSourceHints('builtin', [hint('x', 'Normal', 'x', { label: '新键' })]);
+    const view = ctx.machine.getView();
+    expect(view.caps['x'].label).toBe('新键');
+    expect(view.caps['h']).toBeUndefined();
+  });
+
+  it('clears the prefix explicitly', () => {
+    ctx.machine.keyDown(token('d'));
+    ctx.machine.clearPrefix();
+    expect(ctx.machine.getView().prefix).toEqual([]);
+    expect(ctx.scheduler.pending).toBe(0);
+  });
+
+  it('emits to listeners', () => {
+    const listener = vi.fn();
+    ctx.machine.onChange(listener);
+    ctx.machine.keyDown(token('h'));
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+});
