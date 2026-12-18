@@ -39,7 +39,7 @@ const hoisted = vi.hoisted(() => {
         contributes: {
           keybindings: [
             { key: 'ctrl+k', command: 'ext.plain' },
-            { mac: 'cmd+k', command: 'ext.mac' },
+            { key: 'ctrl+m', mac: 'cmd+k', command: 'ext.mac' },
             { key: 'ctrl+j', command: 'ext.conditional', when: 'editorTextFocus' },
           ],
         },
