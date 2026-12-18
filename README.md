@@ -10,7 +10,7 @@ kbhint 在底部 Panel 常驻显示一把 ANSI 60% 键盘：每个有映射的�
 
 ## 功能
 
-- 常驻键盘面板，键帽状态区分 `mapped` / `active` / `modifier` / `prefix` / `next`。
+- 常驻键盘面板，键帽状态区分 `mapped` / `active` / `modifier` / `prefix` / `next`；按下物理键时对应键帽高亮（松开后至少保留 120ms）。
 - 自动读取 VSCodeVim 当前模式（通过其导出的 `getAndUpdateModeHandler()`），读取失败时提供手动模式选择。
 - 原生辅助进程被动监听全局 Ctrl / Alt / Shift（uiohook-napi），通过 JSONL 只上报物理键码与修饰键状态。
 - 前缀与和弦：`d`、`c`、`y`、`g`、`z`、`Ctrl+w` 等；默认 1000ms 超时重置。

@@ -209,6 +209,9 @@ describe('extension activation', () => {
     state.messageListener?.({ type: 'pressKey', key: 'h' });
     await flush();
     expect(hoisted.executeCommand).toHaveBeenCalledWith('vim.remap', { after: ['h'] });
+    expect(
+      (state.posted.at(-1)?.view as { caps: Record<string, { state: string }> }).caps.h.state,
+    ).toBe('active');
 
     hoisted.executeCommand.mockClear();
     state.messageListener?.({ type: 'pressKey', key: 'd' });

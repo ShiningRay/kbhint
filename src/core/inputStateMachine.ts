@@ -47,6 +47,8 @@ export interface InputStateMachineOptions {
   scheduler?: TimerScheduler;
   /** Maps a canonical token to the physical (US position) key cap. */
   capKeyForToken?: CapKeyResolver;
+  /** Minimum time a pressed cap stays highlighted after keyup. */
+  pressFlashMs?: number;
 }
 
 type ViewListener = (view: KeyboardView, state: KeyboardState) => void;
@@ -71,6 +73,8 @@ export class InputStateMachine {
   private helperStatus: HelperStatus = 'stopped';
   private prefixTimeoutMs: number;
   private prefixTimer: unknown;
+  private pressFlashMs: number;
+  private pressedClearTimer: unknown;
 
   private matchers = new Map<VimMode, PrefixMatcher>();
   private listeners = new Set<ViewListener>();
@@ -80,6 +84,7 @@ export class InputStateMachine {
     this.registry = options.registry;
     this.scheduler = options.scheduler ?? defaultScheduler;
     this.prefixTimeoutMs = options.prefixTimeoutMs ?? 1000;
+    this.pressFlashMs = options.pressFlashMs ?? 120;
     this.capKeyResolver = options.capKeyForToken ?? defaultCapKeyResolver;
     this.registry.onChange(() => {
       this.matchers.clear();
@@ -109,6 +114,7 @@ export class InputStateMachine {
       return;
     }
 
+    this.cancelPressedClear();
     this.pressedToken = token;
     const sequence = [...this.prefix, token];
     const match = this.matcher().match(sequence);
@@ -135,7 +141,8 @@ export class InputStateMachine {
     }
 
     if (this.pressedToken !== undefined && tokenId(this.pressedToken) === tokenId(token)) {
-      this.pressedToken = undefined;
+      // Keep the cap visible for a minimum flash so quick taps are readable.
+      this.schedulePressedClear();
       this.emit();
     }
   }
@@ -148,6 +155,7 @@ export class InputStateMachine {
     this.prefix = [];
     this.pressedToken = undefined;
     this.cancelPrefixTimer();
+    this.cancelPressedClear();
     if (hadState) {
       this.emit();
     }
@@ -158,7 +166,9 @@ export class InputStateMachine {
       return;
     }
     this.mode = mode;
-    this.resetTransient();
+    // Vim mode changes keep the physically held key highlighted; only the
+    // pending prefix is stale.
+    this.resetTransient(false);
     this.emit();
   }
 
@@ -166,7 +176,7 @@ export class InputStateMachine {
       return;
     }
     this.manualMode = mode;
-    this.resetTransient();
+    this.resetTransient(true);
     this.emit();
   }
 
@@ -424,10 +434,13 @@ export class InputStateMachine {
     return candidates[0];
   }
 
-  private resetTransient(): void {
+  private resetTransient(includePressed: boolean): void {
     this.prefix = [];
-    this.pressedToken = undefined;
     this.cancelPrefixTimer();
+    if (includePressed) {
+      this.pressedToken = undefined;
+      this.cancelPressedClear();
+    }
   }
 
   private restartPrefixTimer(): void {
@@ -445,6 +458,22 @@ export class InputStateMachine {
     if (this.prefixTimer !== undefined) {
       this.scheduler.clearTimeout(this.prefixTimer);
       this.prefixTimer = undefined;
+    }
+  }
+
+  private schedulePressedClear(): void {
+    this.cancelPressedClear();
+    this.pressedClearTimer = this.scheduler.setTimeout(() => {
+      this.pressedClearTimer = undefined;
+      this.pressedToken = undefined;
+      this.emit();
+    }, this.pressFlashMs);
+  }
+
+  private cancelPressedClear(): void {
+    if (this.pressedClearTimer !== undefined) {
+      this.scheduler.clearTimeout(this.pressedClearTimer);
+      this.pressedClearTimer = undefined;
     }
   }
 

@@ -33,6 +33,15 @@ class FakeScheduler implements TimerScheduler {
     }
   }
 
+  fireLast(): void {
+    const entries = [...this.callbacks.entries()];
+    const [id, callback] = entries[entries.length - 1] ?? [];
+    if (id !== undefined && callback !== undefined) {
+      this.callbacks.delete(id);
+      callback();
+    }
+  }
+
   get pending(): number {
     return this.callbacks.size;
   }
@@ -100,6 +109,9 @@ describe('InputStateMachine', () => {
     expect(view.caps['d'].state).toBe('active');
 
     ctx.machine.keyUp(token('d'));
+    // The pressed cap flashes briefly before yielding to the next-key layer.
+    expect(ctx.machine.getView().caps['d'].state).toBe('active');
+    ctx.scheduler.fireLast();
     view = ctx.machine.getView();
     expect(view.caps['d'].state).toBe('next');
     expect(view.caps['w'].state).toBe('next');
@@ -112,6 +124,8 @@ describe('InputStateMachine', () => {
     expect(view.caps['w'].state).toBe('active');
 
     ctx.machine.keyUp(token('w'));
+    expect(ctx.machine.getView().caps['w'].state).toBe('active');
+    ctx.scheduler.fireLast();
     expect(ctx.machine.getView().caps['w']).toBeUndefined();
   });
 
@@ -133,6 +147,36 @@ describe('InputStateMachine', () => {
 
     ctx.scheduler.fire();
     expect(ctx.machine.getView().prefix).toEqual([]);
+  });
+
+  it('keeps a pressed cap visible for a minimum flash', () => {
+    ctx.machine.keyDown(token('h'));
+    expect(ctx.machine.getView().caps['h'].state).toBe('active');
+    ctx.machine.keyUp(token('h'));
+    expect(ctx.machine.getView().caps['h'].state).toBe('active');
+    ctx.scheduler.fireLast();
+    expect(ctx.machine.getView().caps['h'].state).toBe('mapped');
+  });
+
+  it('keeps the pressed cap across a Vim mode change', () => {
+    ctx.machine.keyDown(token('i'));
+    expect(ctx.machine.getView().caps['i'].state).toBe('active');
+    ctx.machine.setMode('Insert');
+    expect(ctx.machine.getView().mode).toBe('Insert');
+    expect(ctx.machine.getView().caps['i'].state).toBe('active');
+    ctx.machine.keyUp(token('i'));
+    ctx.scheduler.fireLast();
+    expect(ctx.machine.getView().caps['i']).toBeUndefined();
+  });
+
+  it('drops the pressed cap immediately on blur and manual mode changes', () => {
+    ctx.machine.keyDown(token('h'));
+    ctx.machine.handleBlur();
+    expect(ctx.machine.getView().caps['h'].state).toBe('mapped');
+
+    ctx.machine.keyDown(token('h'));
+    ctx.machine.setManualMode('Insert');
+    expect(ctx.machine.getView().caps['h']).toBeUndefined();
   });
 
   it('clears modifiers, prefix and pressed key on blur', () => {

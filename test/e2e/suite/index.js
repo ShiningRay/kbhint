@@ -34,7 +34,7 @@ async function vimKeys(keys) {
 }
 
 async function run() {
-  const extension = vscode.extensions.getExtension('kbhint.kbhint');
+  const extension = vscode.extensions.getExtension('ShiningRay.kbhint');
   assert.ok(extension, 'kbhint extension is not installed in the dev host');
   await extension.activate();
   assert.ok(extension.isActive, 'kbhint did not activate');
@@ -123,6 +123,12 @@ async function run() {
   const beforeLines = document.lineCount;
   await vimKeys(['<Esc>']);
   await waitFor(() => api.getState().mode === 'Normal', MODE_TIMEOUT_MS, 'Normal before click test');
+  await api.pressKey('h');
+  assert.strictEqual(api.getView().caps.h.state, 'active', 'pressed cap should flash');
+  await sleep(250);
+  assert.notStrictEqual(api.getView().caps.h.state, 'active', 'pressed cap should clear');
+  console.log('kbhint e2e: pressed cap flash');
+
   await api.pressKey('d');
   await waitFor(() => api.getState().prefix.length === 1, MODE_TIMEOUT_MS, 'clicked d prefix');
   await api.pressKey('d');
