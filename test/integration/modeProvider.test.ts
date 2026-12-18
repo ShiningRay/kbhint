@@ -1,3 +1,4 @@
+import * as path from 'path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const hoisted = vi.hoisted(() => {
@@ -120,7 +121,7 @@ describe('VimModeProvider', () => {
     expect(result.status).toBe('active');
     expect(provider.getMode()).toBe('Normal');
     expect(provider.getSource()).toBe('module');
-    expect(moduleLoader).toHaveBeenCalledWith('/ext/vim/dist/extension');
+    expect(moduleLoader).toHaveBeenCalledWith(path.join('/ext/vim', 'dist', 'extension'));
     provider.dispose();
   });
 
