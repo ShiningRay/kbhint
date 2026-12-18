@@ -1,7 +1,8 @@
 /**
  * DOM renderer for the keyboard. Pure enough to unit test with jsdom.
  */
-import { baseKeyFromCode, keyCapLabel } from '../core/keyCanonicalizer';
+import { baseKeyFromCode } from '../core/keyCanonicalizer';
+import { labelForCode } from '../core/keyboardLayout';
 import { KeyboardKey, KeyboardLayout, KeyboardView } from '../core/types';
 import { renderIcon } from './icons';
 
@@ -21,7 +22,7 @@ export function renderKeyboard(
     const rowElement = document.createElement('div');
     rowElement.className = 'keyboard-row';
     for (const key of row.keys) {
-      rowElement.appendChild(renderKey(key, view, options));
+      rowElement.appendChild(renderKey(key, view, options, layout));
     }
     container.appendChild(rowElement);
   }
@@ -31,6 +32,7 @@ export function renderKey(
   keyDef: KeyboardKey,
   view: KeyboardView,
   options: RenderOptions,
+  layout: KeyboardLayout,
 ): HTMLElement {
   const key = baseKeyFromCode(keyDef.code);
   const cap = view.caps[key];
@@ -41,7 +43,7 @@ export function renderKey(
 
   const label = document.createElement('span');
   label.className = 'key-label';
-  label.textContent = keyDef.label ?? keyCapLabel(key);
+  label.textContent = keyDef.label ?? labelForCode(layout, keyDef.code);
   element.appendChild(label);
 
   if (key === 'space') {

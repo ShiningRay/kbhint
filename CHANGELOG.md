@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- 新增键盘字符布局选择：`kbhint.layout` 支持 `ansi60`（US/QWERTY）与 `colemak`。
+- 物理键码按布局换算为 Vim 键位，键帽图例同步切换；Colemak 下 `k`/`j`/`l` 高亮物理 N/Y/U 键。
+- 原生监听事件、状态机高亮与 webview 渲染共用同一布局映射。
+- 新增布局单元测试与真机 e2e（布局切换、Colemak 物理按键前缀）。
+
 ## 0.1.0
 
 首个可用版本。

@@ -187,7 +187,11 @@ function isPrintableBase(key: string): boolean {
  * `Shift+g` -> `G`, `Shift+1` -> `!`. Non-printable keys keep Shift as a
  * modifier (`<S-Tab>`).
  */
-export function foldShift(key: string, modifiers: readonly Modifier[]): {
+export function foldShift(
+  key: string,
+  modifiers: readonly Modifier[],
+  shiftedForKey?: (base: string) => string | undefined,
+): {
   key: string;
   modifiers: Modifier[];
 } {
@@ -196,7 +200,10 @@ export function foldShift(key: string, modifiers: readonly Modifier[]): {
   let remaining = normalized;
 
   if (normalized.includes('Shift') && isPrintableBase(key)) {
-    if (/[a-z]/.test(key)) {
+    const fromLayout = shiftedForKey?.(key);
+    if (fromLayout !== undefined) {
+      folded = fromLayout;
+    } else if (/[a-z]/.test(key)) {
       folded = key.toUpperCase();
     } else if (SHIFTED_DIGITS[key] !== undefined) {
       folded = SHIFTED_DIGITS[key];
@@ -218,16 +225,17 @@ export function foldShift(key: string, modifiers: readonly Modifier[]): {
  * Turn a raw helper event into a canonical token.
  *
  * Text produced by input methods is never used; only the physical code and
- * the modifier flags matter.
+ * the modifier flags matter. When a non-US letter layout is supplied, the
+ * physical code is translated to that layout's character first.
  */
-export function canonicalizeRawEvent(raw: RawKeyEvent): KeyToken {
-  const base = baseKeyFromCode(raw.code);
+export function canonicalizeRawEvent(raw: RawKeyEvent, legend?: KeyLegendSource): KeyToken {
+  const base = legend?.baseForCode(raw.code) ?? baseKeyFromCode(raw.code);
 
   if (isModifierKey(base)) {
     return { code: raw.code, key: base, modifiers: [] };
   }
 
-  const folded = foldShift(base, raw.modifiers);
+  const folded = foldShift(base, raw.modifiers, legend?.shiftedForBase);
   return { code: raw.code, key: folded.key, modifiers: folded.modifiers };
 }
 
@@ -290,6 +298,23 @@ const SHIFTED_SYMBOLS = new Set([
   ...Object.values(SHIFTED_PUNCTUATION),
 ]);
 
+/** Shifted character for a US base key, or undefined for non-printable keys. */
+export function shiftedCharacter(base: string): string | undefined {
+  if (/^[a-z]$/.test(base)) {
+    return base.toUpperCase();
+  }
+  return SHIFTED_DIGITS[base] ?? SHIFTED_PUNCTUATION[base];
+}
+
+/**
+ * Supplies the base/shifted character produced by a physical key. Implemented
+ * by the layout module; kept structural so this module stays layout-agnostic.
+ */
+export interface KeyLegendSource {
+  baseForCode(code: string): string;
+  shiftedForBase(base: string): string | undefined;
+}
+
 /**
  * True for keys that are normally produced with Shift (uppercase letters and
  * shifted symbols). Used to reconcile Vim's case semantics with the physical
@@ -331,7 +356,8 @@ export function matchesModifierLayer(
   );
 }
 
-/** Short display label for a bare key cap (no modifiers). */export function keyCapLabel(key: string): string {
+/** Short display label for a bare key cap (no modifiers). */
+export function keyCapLabel(key: string): string {
   switch (key) {
     case 'escape':
       return 'Esc';

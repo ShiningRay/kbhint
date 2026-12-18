@@ -2,7 +2,7 @@
   "name": "kbhint",
   "displayName": "kbhint",
   "description": "Mode-aware keyboard shortcut hints for VS Code and VSCodeVim",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "kbhint",
   "license": "MIT",
   "private": true,
@@ -83,10 +83,11 @@
         "kbhint.layout": {
           "type": "string",
           "enum": [
-            "ansi60"
+            "ansi60",
+            "colemak"
           ],
           "default": "ansi60",
-          "description": "Keyboard layout to render."
+          "description": "Keyboard legend and letter mapping. ansi60 is US/QWERTY; colemak keeps the ANSI 60% shape but uses Colemak letters."
         },
         "kbhint.showOnlyMapped": {
           "type": "boolean",

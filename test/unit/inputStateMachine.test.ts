@@ -1,4 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import colemak from '../../data/layouts/colemak.json';
+import ansi60 from '../../data/layouts/ansi60.json';
+import {
+  capKeyForToken,
+  createLayoutMap,
+  RawLayoutDefinition,
+  resolveLayout,
+} from '../../src/core/keyboardLayout';
 import { InputStateMachine, TimerScheduler } from '../../src/core/inputStateMachine';
 import { MappingRegistry } from '../../src/core/mappingRegistry';
 import { token, hint } from '../helpers';
@@ -194,5 +202,56 @@ describe('InputStateMachine', () => {
     ctx.machine.onChange(listener);
     ctx.machine.keyDown(token('h'));
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+});
+
+
+describe('InputStateMachine with a Colemak layout', () => {
+  const definitions: Record<string, RawLayoutDefinition> = {
+    ansi60: ansi60 as unknown as RawLayoutDefinition,
+    colemak: colemak as unknown as RawLayoutDefinition,
+  };
+
+  function setupColemak() {
+    const registry = new MappingRegistry();
+    registry.setSourceHints('builtin', [
+      hint('k', 'Normal', 'k', { label: '上移' }),
+      hint('h', 'Normal', 'h', { label: '左移' }),
+      hint('e', 'Normal', 'e', { label: '词尾' }),
+    ]);
+    const map = createLayoutMap(resolveLayout(definitions, 'colemak'));
+    const machine = new InputStateMachine({
+      registry,
+      capKeyForToken: (keyToken) => capKeyForToken(map, keyToken),
+    });
+    return { machine, map };
+  }
+
+  it('draws hints on the keys that produce the letter', () => {
+    const { machine } = setupColemak();
+    const view = machine.getView();
+    // Colemak: k is on physical KeyN, h stays on KeyH, e is on KeyK.
+    expect(view.caps['n'].label).toBe('上移');
+    expect(view.caps['h'].label).toBe('左移');
+    expect(view.caps['k'].label).toBe('词尾');
+    expect(view.caps['e']).toBeUndefined();
+  });
+
+  it('highlights the layout cap for a real key event', () => {
+    const { machine } = setupColemak();
+    machine.keyDown({ code: 'KeyN', key: 'k', modifiers: [] });
+    expect(machine.getView().caps['n'].state).toBe('active');
+    // KeyK is Colemak's `e`; its hint stays mapped while KeyN is pressed.
+    expect(machine.getView().caps['k'].label).toBe('词尾');
+  });
+
+  it('switches mapping when the resolver changes', () => {
+    const { machine, map } = setupColemak();
+    const usMap = createLayoutMap(resolveLayout(definitions, 'ansi60'));
+    machine.setCapKeyResolver((keyToken) => capKeyForToken(usMap, keyToken));
+    const view = machine.getView();
+    expect(view.caps['k'].label).toBe('上移');
+    expect(view.caps['n']).toBeUndefined();
+    void map;
   });
 });

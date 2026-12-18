@@ -328,7 +328,8 @@ VS Code 扩展 API 不提供全局 `keydown` / `keyup` 监听：
 
 - 首版放在底部 Panel，可调整高度。
 - 后续支持拖到右侧 Secondary Sidebar。
-- 默认 ANSI 60% 布局，后续增加 65%、80% 和 ISO。
+- 物理形态默认 ANSI 60%，后续增加 65%、80% 和 ISO。
+- 字符布局支持 US/QWERTY 与 Colemak（`kbhint.layout`）：物理键码按所选布局换算为 Vim 键位，键帽图例同步切换；后续可扩展 Dvorak 等。
 
 ### 13.2 键帽状态
 

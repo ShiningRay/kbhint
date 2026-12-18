@@ -8,6 +8,7 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import ansi60Layout from '../data/layouts/ansi60.json';
+import colemakLayout from '../data/layouts/colemak.json';
 import { importVSCodeKeybindings } from './config/importKeybindings';
 import { readSettings } from './config/settings';
 import { parseUserMappings } from './config/userMappings';
@@ -15,6 +16,12 @@ import { readVimSettingsHints } from './config/vimSettings';
 import { loadBuiltinHints } from './core/builtinHints';
 import { InputStateMachine } from './core/inputStateMachine';
 import { canonicalizeRawEvent } from './core/keyCanonicalizer';
+import {
+  capKeyForToken,
+  createLayoutMap,
+  RawLayoutDefinition,
+  resolveLayout,
+} from './core/keyboardLayout';
 import { MappingRegistry } from './core/mappingRegistry';
 import { VimModeProvider } from './core/modeProvider';
 import { HintSource, KeyboardLayout, VimMode } from './core/types';
@@ -22,9 +29,19 @@ import { NativeHelperClient } from './native/helperClient';
 import { RawKeyEvent } from './core/types';
 import { KeyboardPanel } from './webview/keyboardPanel';
 
-const LAYOUTS: Record<string, KeyboardLayout> = {
-  ansi60: ansi60Layout as unknown as KeyboardLayout,
+const LAYOUT_DEFINITIONS: Record<string, RawLayoutDefinition> = {
+  ansi60: ansi60Layout as unknown as RawLayoutDefinition,
+  colemak: colemakLayout as unknown as RawLayoutDefinition,
 };
+
+function resolveLayoutById(id: string): KeyboardLayout {
+  try {
+    return resolveLayout(LAYOUT_DEFINITIONS, id);
+  } catch (error) {
+    console.warn(`kbhint: falling back to ansi60 (${String(error)})`);
+    return resolveLayout(LAYOUT_DEFINITIONS, 'ansi60');
+  }
+}
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -49,6 +66,7 @@ export interface KbhintDiagnostics {
   manualMode: VimMode | null;
   modeProviderStatus: string;
   modeProviderSource: string | null;
+  layout: string;
   rawMode: number | undefined;
   handlerDocument: string | undefined;
   helperStatus: string;
@@ -73,13 +91,14 @@ export async function activate(context: vscode.ExtensionContext): Promise<Kbhint
   let current = readSettings();
 
   const registry = new MappingRegistry();
+  let layout = resolveLayoutById(current.layout);
+  let layoutMap = createLayoutMap(layout);
   const stateMachine = new InputStateMachine({
     registry,
     prefixTimeoutMs: current.prefixTimeout,
+    capKeyForToken: (token) => capKeyForToken(layoutMap, token),
   });
   registry.setSourceHints('builtin', loadBuiltinHints());
-
-  const layout = LAYOUTS[current.layout] ?? LAYOUTS.ansi60;
 
   const panel = new KeyboardPanel(
     context.extensionUri,
@@ -202,7 +221,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Kbhint
   context.subscriptions.push({ dispose: () => helper.dispose() });
 
   helper.on('event', (raw: RawKeyEvent) => {
-    const token = canonicalizeRawEvent(raw);
+    const token = canonicalizeRawEvent(raw, layoutMap);
     if (raw.type === 'keydown') {
       stateMachine.keyDown(token);
     } else {
@@ -401,6 +420,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<Kbhint
       stateMachine.setPrefixTimeout(current.prefixTimeout);
       panel.setShowOnlyMapped(current.showOnlyMapped);
 
+      if (event.affectsConfiguration('kbhint.layout')) {
+        layout = resolveLayoutById(current.layout);
+        layoutMap = createLayoutMap(layout);
+        stateMachine.setCapKeyResolver((token) => capKeyForToken(layoutMap, token));
+        panel.setLayout(layout);
+      }
+
       if (event.affectsConfiguration('kbhint.enabled')) {
         void vscode.window.showInformationMessage(
           'kbhint: reload the window to apply kbhint.enabled.',
@@ -442,6 +468,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Kbhint
         manualMode: stateMachine.getManualMode(),
         modeProviderStatus: modeProvider?.getStatus() ?? 'not-installed',
         modeProviderSource: modeProvider?.getSource() ?? null,
+        layout: layout.id,
         rawMode: modeProvider?.getRawMode(),
         handlerDocument: modeProvider?.getHandlerDocument(),
         helperStatus: stateMachine.getState().helperStatus,

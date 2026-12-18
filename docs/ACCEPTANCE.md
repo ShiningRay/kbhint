@@ -49,6 +49,9 @@ unset ELECTRON_RUN_AS_NODE
 | Panel 打开 | `kbhint.keyboard.focus` 后 `panelResolved=true`，webview 收到 8–11 条消息 |
 | 手动模式循环 | AUTO → Normal → Insert → Visual → VisualLine → VisualBlock → Replace → Commandline → Disabled → AUTO 全部通过 |
 | 三源 keybindings | 用户 0、扩展 119、默认 471 条；总解析映射 235 条/模式 |
+| 布局切换 | `ansi60` → `colemak` → `ansi60` 实时切换，面板收到 layout 消息 |
+| Colemak 键位 | `h/j/k/l` 分别落在物理 H/Y/N/U；`k` 在物理 N、`j` 在物理 Y |
+| Colemak 原生事件 | 发送物理 G 键（Colemak `d`）产生前缀 `["d"]`，物理 W 完成后清除 |
 | 辅助进程 | `helperStatus=ok`，`listeningRequested=true` |
 
 ### 真实 OS 按键（被动监听）
@@ -66,6 +69,12 @@ VSCodeVim 1.33.1 的 `activate()` 返回 `undefined`，`extension.exports` 为�
 - 模块级确实导出 `getAndUpdateModeHandler`。
 - 通过 Node 模块加载同一 `main` 可取得已激活实例；`vimState.currentMode` 随 `i` 从 0 变为 1。
 - 但「缓存 handler 后只读 `currentMode`」在扩展宿主里会拿到文档打开瞬间的另一个 handler 实例。改为每 100ms 重新解析 handler 后，模式更新稳定通过（上表延迟）。
+
+### 键盘布局
+
+- 单元测试覆盖：布局继承、物理码到 Colemak 字母、Shift 字符（`;`→`:`、`o`→`O`）、反向查找、键帽图例、原生事件规范化、状态机高亮落点。
+- 真机 e2e：切到 Colemak 后 Normal 层 `h/j/k/l` 标签分别出现在物理 H/Y/N/U；切回 ANSI 后恢复。
+- 原生监听：Colemak 下按物理 G（`d`）出现 operator-pending 前缀，按物理 W 完成组合，证明布局换算贯穿原生事件链路。
 
 ## 未验证 / 受环境限制
 

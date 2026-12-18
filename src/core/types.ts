@@ -151,6 +151,17 @@ export interface KeyboardLayout {
   id: string;
   name: string;
   rows: KeyboardRow[];
+  /**
+   * Optional per-physical-code legend overrides for non-US letter layouts.
+   * Codes not listed keep their US/QWERTY legend.
+   */
+  keymap?: Record<string, KeyLegend>;
+}
+
+/** Base and shifted character produced by one physical key. */
+export interface KeyLegend {
+  base: string;
+  shift: string;
 }
 
 export interface KeyboardRow {

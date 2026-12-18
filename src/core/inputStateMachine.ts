@@ -37,10 +37,16 @@ const defaultScheduler: TimerScheduler = {
   clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
 };
 
+export type CapKeyResolver = (token: KeyToken) => string;
+
+const defaultCapKeyResolver: CapKeyResolver = (token) => baseKeyFromCode(token.code);
+
 export interface InputStateMachineOptions {
   registry: MappingRegistry;
   prefixTimeoutMs?: number;
   scheduler?: TimerScheduler;
+  /** Maps a canonical token to the physical (US position) key cap. */
+  capKeyForToken?: CapKeyResolver;
 }
 
 type ViewListener = (view: KeyboardView, state: KeyboardState) => void;
@@ -68,15 +74,27 @@ export class InputStateMachine {
 
   private matchers = new Map<VimMode, PrefixMatcher>();
   private listeners = new Set<ViewListener>();
+  private capKeyResolver: CapKeyResolver;
 
   constructor(options: InputStateMachineOptions) {
     this.registry = options.registry;
     this.scheduler = options.scheduler ?? defaultScheduler;
     this.prefixTimeoutMs = options.prefixTimeoutMs ?? 1000;
+    this.capKeyResolver = options.capKeyForToken ?? defaultCapKeyResolver;
     this.registry.onChange(() => {
       this.matchers.clear();
       this.emit();
     });
+  }
+
+  /** Switch the physical-key mapping when the user changes layout. */
+  setCapKeyResolver(resolver: CapKeyResolver): void {
+    this.capKeyResolver = resolver;
+    this.emit();
+  }
+
+  private capKey(token: KeyToken): string {
+    return this.capKeyResolver(token);
   }
 
   // ---------------------------------------------------------------- inputs
@@ -247,7 +265,7 @@ export class InputStateMachine {
         const hint = this.matcher().shortestHintWithPrefix(this.prefix.slice(0, index + 1));
         putCap(
           {
-            key: baseKeyFromCode(token.code),
+            key: this.capKey(token),
             state: 'prefix',
             label: hint?.label ?? formatToken(token),
             icon: hint?.icon,
@@ -271,7 +289,7 @@ export class InputStateMachine {
           }
           putCap(
             {
-              key: baseKeyFromCode(nextToken.code),
+              key: this.capKey(nextToken),
               state: 'next',
               label: nextHint.label,
               icon: nextHint.icon,
@@ -291,7 +309,7 @@ export class InputStateMachine {
           const lastToken = hint.sequence[hint.sequence.length - 1];
           putCap(
             {
-              key: baseKeyFromCode(lastToken.code),
+              key: this.capKey(lastToken),
               state: 'next',
               label: hint.label,
               icon: hint.icon,
@@ -312,7 +330,7 @@ export class InputStateMachine {
         const startsPrefix = this.matcher().match([first]).kind === 'prefix';
         putCap(
           {
-            key: baseKeyFromCode(first.code),
+            key: this.capKey(first),
             state: 'mapped',
             label: hint.label,
             icon: hint.icon,
@@ -328,7 +346,7 @@ export class InputStateMachine {
     }
 
     if (this.pressedToken !== undefined) {
-      const pressedKey = baseKeyFromCode(this.pressedToken.code);
+      const pressedKey = this.capKey(this.pressedToken);
       const existing = caps[pressedKey];
       caps[pressedKey] =
         existing !== undefined

@@ -3,6 +3,21 @@ import { describe, expect, it } from 'vitest';
 import { KeyboardLayout, KeyboardView } from '../../src/core/types';
 import { renderKeyboard } from '../../src/webview/keyboardRenderer';
 
+const colemakLayout: KeyboardLayout = {
+  id: 'colemak',
+  name: 'Colemak',
+  rows: [
+    {
+      keys: [{ code: 'KeyN' }, { code: 'KeyE' }, { code: 'KeyP' }, { code: 'KeyA' }],
+    },
+  ],
+  keymap: {
+    KeyN: { base: 'k', shift: 'K' },
+    KeyE: { base: 'f', shift: 'F' },
+    KeyP: { base: ';', shift: ':' },
+  },
+};
+
 const layout: KeyboardLayout = {
   id: 'test',
   name: 'Test',
@@ -81,5 +96,24 @@ describe('renderKeyboard', () => {
     });
     renderKeyboard(container, layout, view, { showOnlyMapped: false });
     expect(container.querySelector('[data-key="d"]')?.classList.contains('has-more')).toBe(true);
+  });
+});
+
+
+describe('renderKeyboard with an alternate layout', () => {
+  it('uses layout legends on the caps while keeping physical positions', () => {
+    const container = document.createElement('div');
+    const view = makeView({
+      caps: {
+        n: { key: 'n', state: 'mapped', label: '上移', hintIds: [] },
+      },
+    });
+    renderKeyboard(container, colemakLayout, view, { showOnlyMapped: false });
+
+    expect(container.querySelector<HTMLElement>('[data-key="n"]')?.querySelector('.key-label')?.textContent).toBe('K');
+    expect(container.querySelector<HTMLElement>('[data-key="e"]')?.querySelector('.key-label')?.textContent).toBe('F');
+    expect(container.querySelector<HTMLElement>('[data-key="p"]')?.querySelector('.key-label')?.textContent).toBe(';');
+    expect(container.querySelector<HTMLElement>('[data-key="a"]')?.querySelector('.key-label')?.textContent).toBe('A');
+    expect(container.querySelector<HTMLElement>('[data-key="n"]')?.classList.contains('state-mapped')).toBe(true);
   });
 });

@@ -15,6 +15,7 @@ kbhint 在底部 Panel 常驻显示一把 ANSI 60% 键盘：每个有映射的�
 - 原生辅助进程被动监听全局 Ctrl / Alt / Shift（uiohook-napi），通过 JSONL 只上报物理键码与修饰键状态。
 - 前缀与和弦：`d`、`c`、`y`、`g`、`z`、`Ctrl+w` 等；默认 1000ms 超时重置。
 - 内置 Normal / Insert / Visual 策展映射，覆盖常见移动、操作符、窗口、搜索、折叠等操作。
+- 字符布局可选 ANSI/US 或 Colemak：Vim 键位按所选布局换算到物理键，键帽图例同步变化。
 - 导入来源：
   - VSCodeVim 的 `vim.*ModeKeyBindings` 设置；
   - VS Code 用户 `keybindings.json`；
@@ -44,7 +45,7 @@ kbhint 在底部 Panel 常驻显示一把 ANSI 60% 键盘：每个有映射的�
 | 设置 | 默认值 | 说明 |
 | --- | --- | --- |
 | `kbhint.enabled` | `true` | 启用 kbhint（修改后需重载窗口） |
-| `kbhint.layout` | `ansi60` | 键盘布局（当前仅 ANSI 60%） |
+| `kbhint.layout` | `ansi60` | 键盘字符布局：`ansi60`（US/QWERTY）或 `colemak`；物理形态均为 ANSI 60% |
 | `kbhint.showOnlyMapped` | `false` | 无映射键变暗 |
 | `kbhint.prefixTimeout` | `1000` | 前缀超时（毫秒） |
 | `kbhint.nativeListener` | `auto` | 全局监听：`auto` / `on` / `off` |
@@ -53,6 +54,16 @@ kbhint 在底部 Panel 常驻显示一把 ANSI 60% 键盘：每个有映射的�
 | `kbhint.import.vimSettings` | `true` | 导入 VSCodeVim 键位设置 |
 | `kbhint.import.vscodeKeybindings` | `true` | 允许导入 VS Code keybindings |
 | `kbhint.mappings` | `[]` | 用户自定义映射 |
+
+### 键盘布局
+
+`kbhint.layout` 支持 `ansi60`（US/QWERTY）与 `colemak`。物理形态仍为 ANSI 60%，只改变字母/符号的物理归属与键帽图例。例如 Colemak 下 Vim 的 `k` 落在外观标为 `K` 的物理 N 键，`j` 落在物理 Y 键。
+
+```json
+{
+  "kbhint.layout": "colemak"
+}
+```
 
 `kbhint.mappings` 示例：
 
@@ -87,6 +98,7 @@ kbhint 在底部 Panel 常驻显示一把 ANSI 60% 键盘：每个有映射的�
 - Vim 内置动作无法完整枚举，内置映射是策展集合，不追求全覆盖。
 - 点击键帽执行命令、vscode-neovim / Neovim、更多布局、可视化映射编辑器属于后续扩展。
 - macOS 上 Ctrl / Alt / Shift 实时层依赖 Accessibility 权限与物理按键；自动化测试只覆盖普通键与状态机逻辑。
+- 字符布局当前支持 US/QWERTY 与 Colemak；Dvorak、Colemak-DH 等尚未内置。
 
 ## 开发
 

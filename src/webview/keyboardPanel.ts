@@ -25,7 +25,7 @@ export class KeyboardPanel implements vscode.WebviewViewProvider, vscode.Disposa
   constructor(
     private readonly extensionUri: vscode.Uri,
     private readonly stateMachine: InputStateMachine,
-    private readonly layout: KeyboardLayout,
+    private layout: KeyboardLayout,
     showOnlyMapped: boolean,
   ) {
     this.latestView = stateMachine.getView();
@@ -69,6 +69,12 @@ export class KeyboardPanel implements vscode.WebviewViewProvider, vscode.Disposa
   setShowOnlyMapped(value: boolean): void {
     this.showOnlyMapped = value;
     this.post({ type: 'options', showOnlyMapped: value });
+  }
+
+  setLayout(layout: KeyboardLayout): void {
+    this.layout = layout;
+    this.post({ type: 'layout', layout });
+    this.post({ type: 'view', view: this.latestView });
   }
 
   showNotice(level: 'info' | 'warn', text: string): void {

@@ -94,6 +94,30 @@ async function run() {
   await vimKeys(['<Esc>']);
   await waitFor(() => api.getState().mode === 'Normal', MODE_TIMEOUT_MS, 'return to Normal');
 
+  // Switch to Colemak: Vim letters must light up the keys that produce them.
+  await vscode.workspace
+    .getConfiguration('kbhint')
+    .update('layout', 'colemak', vscode.ConfigurationTarget.Global);
+  await waitFor(() => api.getDiagnostics().layout === 'colemak', MODE_TIMEOUT_MS, 'Colemak layout');
+  await sleep(300);
+  let caps = api.getView().caps;
+  console.log(
+    'kbhint e2e: colemak caps',
+    JSON.stringify({ h: caps.h && caps.h.label, j: caps.y && caps.y.label, k: caps.n && caps.n.label, l: caps.u && caps.u.label }),
+  );
+  assert.strictEqual(caps.h && caps.h.label, '左移', 'h should sit on physical H');
+  assert.strictEqual(caps.y && caps.y.label, '下移', 'j should sit on physical Y (Colemak j)');
+  assert.strictEqual(caps.n && caps.n.label, '上移', 'k should sit on physical N (Colemak k)');
+  assert.strictEqual(caps.u && caps.u.label, '右移', 'l should sit on physical U (Colemak l)');
+
+  await vscode.workspace
+    .getConfiguration('kbhint')
+    .update('layout', 'ansi60', vscode.ConfigurationTarget.Global);
+  await waitFor(() => api.getDiagnostics().layout === 'ansi60', MODE_TIMEOUT_MS, 'ANSI layout');
+  await sleep(300);
+  caps = api.getView().caps;
+  assert.strictEqual(caps.k && caps.k.label, '上移', 'ANSI k should sit on physical K');
+
   // Prefix state is driven by the passive native listener, not by VSCodeVim,
   // so it is covered by the InputStateMachine tests. The optional native block
   // below exercises it with real OS keystrokes when the environment allows.
@@ -103,6 +127,16 @@ async function run() {
 
   if (process.env.KBHINT_E2E_HOLD_MS !== undefined) {
     const holdMs = Number(process.env.KBHINT_E2E_HOLD_MS);
+    if (process.env.KBHINT_E2E_LAYOUT === 'colemak') {
+      await vscode.workspace
+        .getConfiguration('kbhint')
+        .update('layout', 'colemak', vscode.ConfigurationTarget.Global);
+      await waitFor(
+        () => api.getDiagnostics().layout === 'colemak',
+        MODE_TIMEOUT_MS,
+        'Colemak layout for native input',
+      );
+    }
     await vscode.window.showTextDocument(editor, { preserveFocus: false });
     await sleep(500);
     console.log(
@@ -126,6 +160,14 @@ async function run() {
       await sleep(50);
     }
     console.log('KBHINT_E2E_HOLD_DONE');
+    await vscode.workspace
+      .getConfiguration('kbhint')
+      .update('layout', 'ansi60', vscode.ConfigurationTarget.Global);
+    await waitFor(
+      () => api.getDiagnostics().layout === 'ansi60',
+      MODE_TIMEOUT_MS,
+      'restore ANSI layout',
+    );
   }
 
   // Panel resolution through the generated focus command.
