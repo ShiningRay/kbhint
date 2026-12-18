@@ -44,7 +44,29 @@ async function openAccessibilitySettings(): Promise<void> {
   }
 }
 
-export async function activate(context: vscode.ExtensionContext): Promise<void> {
+export interface KbhintDiagnostics {
+  mode: VimMode;
+  manualMode: VimMode | null;
+  modeProviderStatus: string;
+  modeProviderSource: string | null;
+  rawMode: number | undefined;
+  handlerDocument: string | undefined;
+  helperStatus: string;
+  hintCounts: Partial<Record<HintSource, number>>;
+  resolvedHintCount: number;
+  panelResolved: boolean;
+  webviewMessages: number;
+  listeningRequested: boolean;
+  modeProviderLog: string[];
+}
+
+export interface KbhintApi {
+  getState(): ReturnType<InputStateMachine['getState']>;
+  getView(): ReturnType<InputStateMachine['getView']>;
+  getDiagnostics(): KbhintDiagnostics;
+}
+
+export async function activate(context: vscode.ExtensionContext): Promise<KbhintApi> {
   const output = vscode.window.createOutputChannel('kbhint');
   context.subscriptions.push(output);
 
@@ -175,6 +197,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     helperPath: context.asAbsolutePath(path.join('dist', 'native-helper.js')),
     maxRestarts: current.maxHelperRestarts,
   });
+  let listeningRequested = false;
+  let permissionNoticeShown = false;
   context.subscriptions.push({ dispose: () => helper.dispose() });
 
   helper.on('event', (raw: RawKeyEvent) => {
@@ -190,6 +214,25 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     if (detail !== undefined) {
       output.appendLine(`[helper] ${status}: ${detail}`);
     }
+    if (status === 'permission-required' && !permissionNoticeShown) {
+      permissionNoticeShown = true;
+      panel.showNotice(
+        'warn',
+        'Global modifier listening needs the macOS Accessibility permission. Manual modifier buttons still work.',
+      );
+      void vscode.window
+        .showWarningMessage(
+          'kbhint: grant Accessibility permission to VS Code to track Ctrl / Alt / Shift while the editor is focused.',
+          'Open Accessibility Settings',
+          'Use Manual Buttons',
+        )
+        .then((choice) => {
+          if (choice === 'Open Accessibility Settings') {
+            return openAccessibilitySettings();
+          }
+          return undefined;
+        });
+    }
     updateStatusBar();
   });
   helper.on('stderr', (text: string) => {
@@ -199,6 +242,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   if (current.nativeListener === 'off' || !current.enabled) {
     stateMachine.setHelperStatus('stopped');
   } else {
+    listeningRequested = true;
     helper.start();
   }
 
@@ -334,9 +378,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand('kbhint.openAccessibilitySettings', openAccessibilitySettings),
     vscode.commands.registerCommand('kbhint.toggleListening', () => {
       if (helper.isRunning()) {
+        listeningRequested = false;
         helper.stop();
         void vscode.window.showInformationMessage('kbhint: global listener stopped.');
       } else {
+        listeningRequested = true;
         helper.start();
         void vscode.window.showInformationMessage('kbhint: global listener started.');
       }
@@ -371,8 +417,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       }
       if (event.affectsConfiguration('kbhint.nativeListener')) {
         if (current.nativeListener === 'off' || !current.enabled) {
+          listeningRequested = false;
           helper.stop();
         } else if (!helper.isRunning()) {
+          listeningRequested = true;
           helper.start();
         }
       }
@@ -380,4 +428,30 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   );
 
   updateStatusBar();
+
+  return {
+    getState: () => stateMachine.getState(),
+    getView: () => stateMachine.getView(),
+    getDiagnostics: () => {
+      const hintCounts: Partial<Record<HintSource, number>> = {};
+      for (const source of registry.sources()) {
+        hintCounts[source] = registry.hintsForSource(source).length;
+      }
+      return {
+        mode: stateMachine.getState().mode,
+        manualMode: stateMachine.getManualMode(),
+        modeProviderStatus: modeProvider?.getStatus() ?? 'not-installed',
+        modeProviderSource: modeProvider?.getSource() ?? null,
+        rawMode: modeProvider?.getRawMode(),
+        handlerDocument: modeProvider?.getHandlerDocument(),
+        helperStatus: stateMachine.getState().helperStatus,
+        hintCounts,
+        resolvedHintCount: registry.resolvedCount(),
+        panelResolved: panel.isResolved(),
+        webviewMessages: panel.getPostedCount(),
+        listeningRequested,
+        modeProviderLog: modeProvider?.getDebugLog() ?? [],
+      };
+    },
+  };
 }

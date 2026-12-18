@@ -19,6 +19,8 @@ export class KeyboardPanel implements vscode.WebviewViewProvider, vscode.Disposa
   private showOnlyMapped: boolean;
   private pendingNotice: { level: 'info' | 'warn'; text: string } | undefined;
   private disposables: vscode.Disposable[] = [];
+  private postedCount = 0;
+  private resolved = false;
 
   constructor(
     private readonly extensionUri: vscode.Uri,
@@ -32,6 +34,7 @@ export class KeyboardPanel implements vscode.WebviewViewProvider, vscode.Disposa
 
   resolveWebviewView(webviewView: vscode.WebviewView): void {
     this.webviewView = webviewView;
+    this.resolved = true;
     const webview = webviewView.webview;
     webview.options = {
       enableScripts: true,
@@ -45,8 +48,17 @@ export class KeyboardPanel implements vscode.WebviewViewProvider, vscode.Disposa
     this.disposables.push(
       webviewView.onDidDispose(() => {
         this.webviewView = undefined;
+        this.resolved = false;
       }),
     );
+  }
+
+  isResolved(): boolean {
+    return this.resolved;
+  }
+
+  getPostedCount(): number {
+    return this.postedCount;
   }
 
   update(view: KeyboardView): void {
@@ -89,6 +101,7 @@ export class KeyboardPanel implements vscode.WebviewViewProvider, vscode.Disposa
   }
 
   private post(message: HostToWebviewMessage): void {
+    this.postedCount += 1;
     void this.webviewView?.webview.postMessage(message);
   }
 

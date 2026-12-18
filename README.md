@@ -81,10 +81,12 @@ kbhint 在底部 Panel 常驻显示一把 ANSI 60% 键盘：每个有映射的�
 
 ## 已知限制
 
-- VSCodeVim 的模式读取依赖其非稳定导出 API，升级后可能失效；失效时会降级为手动模式。
+- VSCodeVim 的模式读取依赖其非稳定导出 API。实测 1.33.1 的 `activate()` 不返回 API，
+  kbhint 通过模块级导出兜底读取；升级后若失效会自动降级为手动模式。
 - VS Code 没有公开的运行时 keybinding 解析 API，导入结果是“高覆盖率近似”，`when` 条件不求值；UI 会标注来源与置信度，不应宣称为完全精确。
 - Vim 内置动作无法完整枚举，内置映射是策展集合，不追求全覆盖。
 - 点击键帽执行命令、vscode-neovim / Neovim、更多布局、可视化映射编辑器属于后续扩展。
+- macOS 上 Ctrl / Alt / Shift 实时层依赖 Accessibility 权限与物理按键；自动化测试只覆盖普通键与状态机逻辑。
 
 ## 开发
 
@@ -97,6 +99,22 @@ npm run package      # vsce package
 ```
 
 在 VS Code 中按 F5 可启动 Extension Development Host（见 `.vscode/launch.json`）。
+
+真机端到端测试（需要 GUI 桌面会话，会把 VSCodeVim 作为第二个开发扩展加载）：
+
+```bash
+unset ELECTRON_RUN_AS_NODE
+"/Applications/Visual Studio Code.app/Contents/MacOS/Code" \
+  --extensionDevelopmentPath="$PWD" \
+  --extensionDevelopmentPath="$PWD/.vscode-ext/vscodevim.vim-1.33.1" \
+  --extensionTestsPath="$PWD/test/e2e/suite/index.js" \
+  --user-data-dir="$PWD/.vscode-dev" \
+  --extensions-dir="$PWD/.vscode-ext" \
+  --disable-gpu --skip-welcome --skip-release-notes "$PWD"
+```
+
+套件覆盖：命令注册、VSCodeVim 模式联动、面板打开、手动模式、三源 keybindings 导入。
+设置 `KBHINT_E2E_HOLD_MS` 可让测试宿主保持窗口，便于人工按 Ctrl / Alt / Shift 复核。
 
 目录结构与模块划分见仓库内 `docs/plan.md`；验收状态与真机步骤见 `docs/ACCEPTANCE.md`。
 

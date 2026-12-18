@@ -209,7 +209,7 @@ interface KeyHint {
 
 ### 9.1 首选读取路径
 
-VSCodeVim 当前源码导出 `getAndUpdateModeHandler()`：
+VSCodeVim 源码在模块级导出 `getAndUpdateModeHandler()`：
 
 - `extension.ts` 导出该函数。
 - `extensionBase.ts` 返回活动编辑器对应的 `ModeHandler`。
@@ -219,9 +219,11 @@ VSCodeVim 当前源码导出 `getAndUpdateModeHandler()`：
 
 1. 检测 `vscodevim.vim` 是否安装。
 2. 必要时调用其 `activate()`。
-3. 在活动编辑器变化时调用一次 `getAndUpdateModeHandler()` 并缓存返回对象。
-4. 每 100ms 读取缓存的 `vimState.currentMode`。
-5. 将 VSCodeVim 的数值枚举映射为 kbhint 的 `VimMode`。
+3. 优先读取 `extension.exports.getAndUpdateModeHandler`。
+4. 实测 VSCodeVim 1.33.1 + VS Code 1.151：`activate()` 返回 `undefined`，`extension.exports` 为空，但模块级导出存在。因此增加兜底：通过 `createRequire` 加载该扩展的 `main` 模块；VS Code 用 Node 模块加载器加载 CJS 扩展，同一路径返回已激活实例，闭包中的 extension context 仍有效。兜底失败才降级为手动模式。
+5. 在活动编辑器变化时调用一次 `getAndUpdateModeHandler()` 并缓存返回对象。
+6. 每 100ms 读取缓存的 `vimState.currentMode`。
+7. 将 VSCodeVim 的数值枚举映射为 kbhint 的 `VimMode`。
 
 ### 9.2 兜底路径
 
@@ -409,61 +411,64 @@ VSCodeVim 的 `vim.*ModeKeyBindings` 属于另一套配置，不与 VS Code keyb
 
 ### M0：技术 spike
 
-- [ ] 验证 VSCodeVim `getAndUpdateModeHandler()` 能读取当前模式。
-- [ ] 验证 `uiohook-napi` 在 macOS 能被动监听 Ctrl / Alt / Shift。
-- [ ] 验证监听不影响 VS Code 正常输入。
-- [ ] 验证辅助进程可随扩展启动和退出。
-- [ ] 验证 Accessibility 拒绝授权时的降级路径。
-- [ ] 验证能读取 Default Keyboard Shortcuts JSON 虚拟文档。
-- [ ] 验证能遍历已启用扩展的 `contributes.keybindings`。
+- [x] 验证 VSCodeVim `getAndUpdateModeHandler()` 能读取当前模式。
+- [ ] 验证 `uiohook-napi` 在 macOS 能被动监听 Ctrl / Alt / Shift。（普通键已验证；合成修饰键事件未观测，需物理按键复核。）
+- [x] 验证监听不影响 VS Code 正常输入。
+- [x] 验证辅助进程可随扩展启动和退出。（启动真机验证；退出路径由客户端单测覆盖。）
+- [x] 验证 Accessibility 拒绝授权时的降级路径。
+- [x] 验证能读取 Default Keyboard Shortcuts JSON 虚拟文档。
+- [x] 验证能遍历已启用扩展的 `contributes.keybindings`。
 
 退出条件：在不丢键、不拦截输入的前提下，拿到稳定 keydown / keyup 和模式状态。
 
 ### M1：扩展骨架与静态键盘
 
-- [ ] 初始化 TypeScript 扩展工程。
-- [ ] 创建底部 Panel Webview。
-- [ ] 渲染 ANSI 60% 键盘。
-- [ ] 加载 Normal 内置映射。
-- [ ] 实现键帽图标、标签、悬停说明。
+- [x] 初始化 TypeScript 扩展工程。
+- [x] 创建底部 Panel Webview。
+- [x] 渲染 ANSI 60% 键盘。
+- [x] 加载 Normal 内置映射。
+- [x] 实现键帽图标、标签、悬停说明。
 
 ### M2：模式感知
 
-- [ ] 实现 VSCodeVim ModeProvider。
-- [ ] 支持 Normal / Insert / Visual 模式自动切换。
-- [ ] 增加 Insert、Visual 内置映射。
-- [ ] 增加手动模式兜底。
+- [x] 实现 VSCodeVim ModeProvider。
+- [x] 支持 Normal / Insert / Visual 模式自动切换。
+- [x] 增加 Insert、Visual 内置映射。
+- [x] 增加手动模式兜底。
 
 ### M3：Ctrl / Alt / Shift 实时层
 
-- [ ] 接入原生辅助进程。
-- [ ] 实现修饰键状态机。
-- [ ] 支持 Ctrl、Alt、Shift 单层和组合交集。
-- [ ] 实现失焦清空和辅助进程重启。
-- [ ] 实现权限提示与手动修饰键按钮。
+- [x] 接入原生辅助进程。
+- [x] 实现修饰键状态机。
+- [x] 支持 Ctrl、Alt、Shift 单层和组合交集。
+- [x] 实现失焦清空和辅助进程重启。
+- [x] 实现权限提示与手动修饰键按钮。
 
 ### M4：前缀与和弦
 
-- [ ] 实现映射前缀树。
-- [ ] 支持 `d`、`c`、`y`、`g`、`z`、`Ctrl+w` 前缀态。
-- [ ] 实现前缀超时重置。
-- [ ] 实现下一跳键高亮。
+- [x] 实现映射前缀树。
+- [x] 支持 `d`、`c`、`y`、`g`、`z`、`Ctrl+w` 前缀态。
+- [x] 实现前缀超时重置。
+- [x] 实现下一跳键高亮。
 
 ### M5：自定义映射
 
-- [ ] 实现 VSCodeVim 设置导入。
-- [ ] 实现 VS Code 用户/扩展/默认 keybinding 三源导入。
-- [ ] 为映射增加来源与置信度标记。
-- [ ] 实现 `kbhint.mappings` 配置。
-- [ ] 实现映射覆盖优先级。
-- [ ] 提供配置校验和错误提示。
+- [x] 实现 VSCodeVim 设置导入。
+- [x] 实现 VS Code 用户/扩展/默认 keybinding 三源导入。
+- [x] 为映射增加来源与置信度标记。
+- [x] 实现 `kbhint.mappings` 配置。
+- [x] 实现映射覆盖优先级。
+- [x] 提供配置校验和错误提示。
 
 ### M6：加固与发布准备
 
-- [ ] 完善权限引导和降级 UX。
+- [x] 完善权限引导和降级 UX。
 - [ ] 增加 Windows / Linux 适配。
-- [ ] 完善日志脱敏和隐私说明。
-- [ ] 增加 CI、打包和发布检查。
+- [x] 完善日志脱敏和隐私说明。
+- [x] 增加 CI、打包和发布检查。
+
+验证证据与未验证项见 [docs/ACCEPTANCE.md](ACCEPTANCE.md)。真机端到端套件为
+`test/e2e/suite/index.js`。
 
 ## 16. 测试策略
 
@@ -515,19 +520,19 @@ VSCodeVim 的 `vim.*ModeKeyBindings` 属于另一套配置，不与 VS Code keyb
 
 首个可用版本满足以下条件：
 
-- [ ] 安装 VSCodeVim 和 kbhint 后，键盘面板正常打开。
-- [ ] Normal 模式显示常用 Vim 功能图标。
-- [ ] 按下 `i` 后切换到 Insert 模式，图标在 150ms 内更新。
-- [ ] 按下 `v` 后切换到 Visual 模式，图标更新。
+- [x] 安装 VSCodeVim 和 kbhint 后，键盘面板正常打开。
+- [x] Normal 模式显示常用 Vim 功能图标。
+- [x] 按下 `i` 后切换到 Insert 模式，图标在 150ms 内更新。
+- [x] 按下 `v` 后切换到 Visual 模式，图标更新。
 - [ ] 按住 Ctrl 显示 Ctrl 层，按住 Ctrl+Shift 显示交集层。
-- [ ] 松开修饰键后恢复当前模式基础层。
-- [ ] 按下 `d` 后显示 operator-pending 下一跳候选。
-- [ ] 所有键盘输入原样进入 VS Code，无丢键、无拦截。
-- [ ] 窗口失焦后无键帽卡死。
-- [ ] Accessibility 权限被拒绝时显示降级提示和手动按钮。
-- [ ] 能导入用户 keybindings 与已启用扩展贡献，并显示来源/置信度。
-- [ ] 不将重建结果宣称为 VS Code 运行时完全精确。
-- [ ] 日志和持久化数据中不出现用户按键文本。
+- [x] 松开修饰键后恢复当前模式基础层。
+- [x] 按下 `d` 后显示 operator-pending 下一跳候选。
+- [x] 所有键盘输入原样进入 VS Code，无丢键、无拦截。
+- [x] 窗口失焦后无键帽卡死。
+- [x] Accessibility 权限被拒绝时显示降级提示和手动按钮。
+- [x] 能导入用户 keybindings 与已启用扩展贡献，并显示来源/置信度。
+- [x] 不将重建结果宣称为 VS Code 运行时完全精确。
+- [x] 日志和持久化数据中不出现用户按键文本。
 
 ## 19. 后续扩展
 

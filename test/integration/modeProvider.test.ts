@@ -87,11 +87,58 @@ describe('VimModeProvider', () => {
   });
 
   it('falls back to api-unavailable when the export is missing', async () => {
-    hoisted.getExtension.mockReturnValue({ isActive: true, exports: {} });
+    hoisted.getExtension.mockReturnValue({
+      isActive: true,
+      exports: {},
+      extensionPath: '/ext/vim',
+      packageJSON: { main: './dist/extension' },
+    });
     hoisted.handlers.activeEditor = fakeEditor;
-    const provider = new VimModeProvider(100);
+    const provider = new VimModeProvider(100, () => {
+      throw new Error('module not cached');
+    });
     const result = await provider.start();
     expect(result.status).toBe('api-unavailable');
+    provider.dispose();
+  });
+
+  it('loads the VSCodeVim module when activate() returns no API', async () => {
+    const vimState = { currentMode: 0 };
+    const moduleLoader = vi.fn(() => ({
+      getAndUpdateModeHandler: vi.fn(async () => ({ vimState })),
+    }));
+    hoisted.getExtension.mockReturnValue({
+      isActive: true,
+      exports: undefined,
+      extensionPath: '/ext/vim',
+      packageJSON: { main: './dist/extension' },
+    });
+    hoisted.handlers.activeEditor = fakeEditor;
+
+    const provider = new VimModeProvider(100, moduleLoader);
+    const result = await provider.start();
+    expect(result.status).toBe('active');
+    expect(provider.getMode()).toBe('Normal');
+    expect(provider.getSource()).toBe('module');
+    expect(moduleLoader).toHaveBeenCalledWith('/ext/vim/dist/extension');
+    provider.dispose();
+  });
+
+  it('prefers the activate() export and never loads the module', async () => {
+    const moduleLoader = vi.fn();
+    hoisted.getExtension.mockReturnValue({
+      isActive: true,
+      exports: { getAndUpdateModeHandler: vi.fn(async () => ({ vimState: { currentMode: 1 } })) },
+      extensionPath: '/ext/vim',
+      packageJSON: { main: './dist/extension' },
+    });
+    hoisted.handlers.activeEditor = fakeEditor;
+
+    const provider = new VimModeProvider(100, moduleLoader);
+    await provider.start();
+    expect(provider.getSource()).toBe('exports');
+    expect(provider.getMode()).toBe('Insert');
+    expect(moduleLoader).not.toHaveBeenCalled();
     provider.dispose();
   });
 
