@@ -80,6 +80,11 @@ async function run() {
   const diagnostics = api.getDiagnostics();
   console.log('kbhint e2e: provider', JSON.stringify(diagnostics));
   assert.strictEqual(diagnostics.mode, 'Normal', 'expected Normal mode after activation');
+  assert.strictEqual(
+    api.getView().caps.h && api.getView().caps.h.source,
+    'builtin',
+    'hint metadata (source) should reach the view',
+  );
 
   // Normal -> Insert via a real VSCodeVim key event.
   const insertLatency = await waitForMode(api, ['i'], 'Insert');

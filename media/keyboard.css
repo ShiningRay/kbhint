@@ -253,6 +253,71 @@ select {
   border-color: var(--vscode-editorWarning-foreground, #d29922);
 }
 
+.key-tooltip {
+  position: fixed;
+  z-index: 1000;
+  max-width: 340px;
+  padding: 8px 10px;
+  border: 1px solid var(--vscode-editorHoverWidget-border, var(--vscode-panel-border, rgba(128, 128, 128, 0.4)));
+  border-radius: 4px;
+  background: var(--vscode-editorHoverWidget-background, var(--vscode-panel-background, #1e1e1e));
+  color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground));
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.key-tooltip[hidden] {
+  display: none;
+}
+
+.tooltip-title {
+  font-weight: 600;
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+
+.tooltip-description {
+  color: var(--vscode-descriptionForeground);
+}
+
+.tooltip-sequence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 5px;
+}
+
+.tooltip-sequence kbd {
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 10px;
+  padding: 0 4px;
+  border: 1px solid var(--vscode-keybindingLabel-border, rgba(128, 128, 128, 0.4));
+  border-radius: 3px;
+  background: var(--vscode-keybindingLabel-background, transparent);
+}
+
+.tooltip-meta {
+  margin-top: 5px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 10px;
+}
+
+.tooltip-command {
+  margin-top: 3px;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 10px;
+  color: var(--vscode-textLink-foreground);
+  word-break: break-all;
+}
+
+.tooltip-action {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--vscode-charts-blue, #3794ff);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .key {
     transition: none;

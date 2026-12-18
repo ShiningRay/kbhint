@@ -76,11 +76,11 @@ export function renderKey(
       element.appendChild(hint);
     }
 
-    const tooltip = [cap.description, cap.sequence].filter(
+    const aria = [cap.label, cap.description].filter(
       (part): part is string => part !== undefined && part.length > 0,
     );
-    if (tooltip.length > 0) {
-      element.title = tooltip.join('\n');
+    if (aria.length > 0) {
+      element.setAttribute('aria-label', aria.join(': '));
     }
   } else {
     element.classList.add(options.showOnlyMapped ? 'state-hidden' : 'state-idle');

@@ -151,6 +151,7 @@ export class KeyboardPanel implements vscode.WebviewViewProvider, vscode.Disposa
     </select>
   </div>
   <main id="keyboard" class="keyboard" aria-label="Keyboard hints"></main>
+  <div id="key-tooltip" class="key-tooltip" role="tooltip" hidden></div>
   <div id="notice" class="notice" hidden></div>
   <script nonce="${nonce}" src="${scriptUri.toString()}"></script>
 </body>

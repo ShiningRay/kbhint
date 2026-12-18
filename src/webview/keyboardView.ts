@@ -12,6 +12,7 @@ import {
   WebviewToHostMessage,
 } from '../core/types';
 import { renderKeyboard } from './keyboardRenderer';
+import { positionTooltip, renderTooltip, tooltipContentFor } from './keyTooltip';
 
 interface VsCodeApi {
   postMessage(message: WebviewToHostMessage): void;
@@ -42,6 +43,8 @@ const helperStatus = mustGet('helper-status');
 const notice = mustGet('notice');
 const modeSelect = mustGet('mode-select') as HTMLSelectElement;
 const manualModifiers = mustGet('manual-modifiers');
+const tooltip = mustGet('key-tooltip');
+let tooltipKey: HTMLElement | undefined;
 
 const raf: (callback: () => void) => unknown =
   typeof window.requestAnimationFrame === 'function'
@@ -66,6 +69,36 @@ function render(): void {
     return;
   }
   renderKeyboard(keyboard, layout, view, { showOnlyMapped });
+}
+
+function showTooltip(keyElement: HTMLElement): void {
+  if (view === undefined) {
+    return;
+  }
+  const key = keyElement.dataset.key;
+  if (key === undefined) {
+    return;
+  }
+  const cap = view.caps[key];
+  const label = keyElement.querySelector('.key-label')?.textContent ?? key;
+  renderTooltip(tooltip, tooltipContentFor(cap, label));
+  tooltip.hidden = false;
+
+  const anchor = keyElement.getBoundingClientRect();
+  const measured = tooltip.getBoundingClientRect();
+  const position = positionTooltip(
+    anchor,
+    { width: measured.width || 280, height: measured.height || 120 },
+    { width: window.innerWidth, height: window.innerHeight },
+  );
+  tooltip.style.left = `${position.left}px`;
+  tooltip.style.top = `${position.top}px`;
+  tooltipKey = keyElement;
+}
+
+function hideTooltip(): void {
+  tooltip.hidden = true;
+  tooltipKey = undefined;
 }
 
 const MODE_LABEL: Record<VimMode, string> = {
@@ -135,6 +168,7 @@ window.addEventListener('message', (event: MessageEvent<HostToWebviewMessage>) =
       break;
     case 'view':
       view = message.view;
+      hideTooltip();
       updateToolbar();
       scheduleRender();
       break;
@@ -187,8 +221,52 @@ keyboard.addEventListener('click', (event) => {
   if (target === null || !target.classList.contains('executable')) {
     return;
   }
+  hideTooltip();
   pressCap(target);
 });
+
+keyboard.addEventListener('mouseover', (event) => {
+  const target = (event.target as HTMLElement).closest<HTMLElement>('.key[data-key]');
+  if (target === null || target === tooltipKey) {
+    return;
+  }
+  showTooltip(target);
+});
+
+keyboard.addEventListener('mouseout', (event) => {
+  const target = (event.target as HTMLElement).closest<HTMLElement>('.key[data-key]');
+  if (target === null || target !== tooltipKey) {
+    return;
+  }
+  const related = event.relatedTarget as Node | null;
+  if (related !== null && target.contains(related)) {
+    return;
+  }
+  hideTooltip();
+});
+
+keyboard.addEventListener('focusin', (event) => {
+  const target = (event.target as HTMLElement).closest<HTMLElement>('.key[data-key]');
+  if (target !== null) {
+    showTooltip(target);
+  }
+});
+
+keyboard.addEventListener('focusout', (event) => {
+  const related = event.relatedTarget as Node | null;
+  if (tooltipKey !== undefined && (related === null || !tooltipKey.contains(related))) {
+    hideTooltip();
+  }
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    hideTooltip();
+  }
+});
+
+keyboard.addEventListener('scroll', hideTooltip);
+window.addEventListener('resize', hideTooltip);
 
 keyboard.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter' && event.key !== ' ') {

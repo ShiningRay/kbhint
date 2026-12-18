@@ -112,6 +112,12 @@ export interface KeyCap {
   command?: string;
   /** Vim keys the best hint would replay on click. */
   vimAfter?: string[];
+  /** Source of the winning hint. */
+  source?: HintSource;
+  /** Confidence of the winning hint. */
+  confidence?: HintConfidence;
+  /** Modes the winning hint applies to. */
+  modes?: VimMode[];
 }
 
 /** Everything the webview needs to draw the current keyboard layer. */

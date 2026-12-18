@@ -256,6 +256,11 @@ export class InputStateMachine {
     const caps: Record<string, KeyCap> = {};
     const capSequenceLength = new Map<string, number>();
 
+    const hintMeta = (hint: KeyHint | undefined): Partial<KeyCap> =>
+      hint === undefined
+        ? {}
+        : { source: hint.source, confidence: hint.confidence, modes: hint.modes };
+
     const putCap = (cap: KeyCap, sequenceLength: number): void => {
       const previousLength = capSequenceLength.get(cap.key);
       if (previousLength !== undefined && previousLength <= sequenceLength) {
@@ -296,6 +301,7 @@ export class InputStateMachine {
             icon: hint?.icon,
             hintIds: hint ? [hint.id] : [],
             sequence: this.prefix.map(formatToken).join(' '),
+            ...hintMeta(hint),
             token,
             ...(hint?.command !== undefined ? { command: hint.command } : {}),
             ...(hint?.vimAfter !== undefined ? { vimAfter: hint.vimAfter } : {}),
@@ -324,6 +330,7 @@ export class InputStateMachine {
               description: nextHint.description,
               hintIds: [nextHint.id],
               sequence: nextHint.sequence.map(formatToken).join(' '),
+              ...hintMeta(nextHint),
               token: nextToken,
               ...(nextHint.command !== undefined ? { command: nextHint.command } : {}),
               ...(nextHint.vimAfter !== undefined ? { vimAfter: nextHint.vimAfter } : {}),
@@ -347,6 +354,7 @@ export class InputStateMachine {
               description: hint.description,
               hintIds: hint.sequence.length > 0 ? [hint.id] : [],
               sequence: hint.sequence.map(formatToken).join(' '),
+              ...hintMeta(hint),
               token: lastToken,
               ...(hint.command !== undefined ? { command: hint.command } : {}),
               ...(hint.vimAfter !== undefined ? { vimAfter: hint.vimAfter } : {}),
@@ -372,6 +380,7 @@ export class InputStateMachine {
             hintIds: [hint.id],
             sequence: hint.sequence.map(formatToken).join(' '),
             hasMore: hint.sequence.length > 1 || startsPrefix,
+            ...hintMeta(hint),
             token: first,
             ...(hint.command !== undefined ? { command: hint.command } : {}),
             ...(hint.vimAfter !== undefined ? { vimAfter: hint.vimAfter } : {}),

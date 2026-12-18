@@ -17,6 +17,7 @@ kbhint 在底部 Panel 常驻显示一把 ANSI 60% 键盘：每个有映射的�
 - 内置 Normal / Insert / Visual 策展映射，覆盖常见移动、操作符、窗口、搜索、折叠等操作。
 - 字符布局可选 ANSI/US 或 Colemak：Vim 键位按所选布局换算到物理键，键帽图例同步变化。
 - 键帽可点击执行：Vim 提示通过 `vim.remap` 重放按键，命令类提示直接执行 VS Code 命令；点击前缀键进入下一跳候选，点击 Ctrl/Alt/Shift/⌘ 帽切换手动修饰层。
+- 悬停（或键盘聚焦）键帽显示详细帮助：功能说明、完整按键序列、适用模式、映射来源与置信度、命令 ID、点击动作。
 - 导入来源：
   - VSCodeVim 的 `vim.*ModeKeyBindings` 设置；
   - VS Code 用户 `keybindings.json`；

@@ -246,11 +246,13 @@ describe('InputStateMachine', () => {
 
   it('exposes the executable action of the winning hint', () => {
     ctx.registry.setSourceHints('user', [
-      hint('cmd', 'Normal', 'x', { label: '命令', command: 'test.command' }),
+      hint('cmd', 'Normal', 'x', { label: '命令', command: 'test.command', source: 'user' }),
       hint('after', 'Normal', 'q', { label: '重放', vimAfter: ['u'] }),
     ]);
     const view = ctx.machine.getView();
     expect(view.caps['x'].command).toBe('test.command');
+    expect(view.caps['x'].source).toBe('user');
+    expect(view.caps['x'].modes).toEqual(['Normal']);
     expect(view.caps['q'].vimAfter).toEqual(['u']);
     expect(view.caps['q'].token?.key).toBe('q');
   });

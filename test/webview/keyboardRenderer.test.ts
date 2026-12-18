@@ -69,7 +69,8 @@ describe('renderKeyboard', () => {
     expect(d?.classList.contains('state-next')).toBe(true);
     expect(d?.querySelector('.hint-label')?.textContent).toBe('删除');
     expect(d?.querySelector('svg.icon')).not.toBeNull();
-    expect(d?.title).toBe('Delete line\nd d');
+    expect(d?.title).toBe('');
+    expect(d?.getAttribute('aria-label')).toBe('删除: Delete line');
     expect(d?.classList.contains('executable')).toBe(true);
     expect(d?.getAttribute('role')).toBe('button');
 
