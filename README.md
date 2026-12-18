@@ -50,12 +50,27 @@ kbhint 在底部 Panel 常驻显示一把 ANSI 60% 键盘：每个有映射的�
 | `kbhint.layout` | `ansi60` | 键盘字符布局：`ansi60`（US/QWERTY）或 `colemak`；物理形态均为 ANSI 60% |
 | `kbhint.showOnlyMapped` | `false` | 无映射键变暗 |
 | `kbhint.prefixTimeout` | `1000` | 前缀超时（毫秒） |
+| `kbhint.defaultModifiers` | `[]` | 默认视为按住的修饰键（`Ctrl`/`Alt`/`Shift`/`Meta`），无 VSCodeVim 时可用 |
 | `kbhint.nativeListener` | `auto` | 全局监听：`auto` / `on` / `off` |
 | `kbhint.maxHelperRestarts` | `3` | 辅助进程最大连续重启次数 |
 | `kbhint.vimModePollInterval` | `100` | VSCodeVim 模式轮询间隔（毫秒） |
 | `kbhint.import.vimSettings` | `true` | 导入 VSCodeVim 键位设置 |
 | `kbhint.import.vscodeKeybindings` | `true` | 允许导入 VS Code keybindings |
 | `kbhint.mappings` | `[]` | 用户自定义映射 |
+
+### 没有 VSCodeVim 时
+
+未安装 VSCodeVim 时，面板默认显示 `VIM OFF`，并自动导入已安装扩展贡献的 VS Code keybindings。可用模式下拉框手动切回 Vim 模式。
+
+要让某个修饰键层常显，配置：
+
+```json
+{
+  "kbhint.defaultModifiers": ["Ctrl"]
+}
+```
+
+这样 Ctrl 层始终可见；再加 `"Shift"` 会显示 Ctrl+Shift 层。执行 `kbhint: Import VS Code Keybindings` 可导入用户与默认 keybindings。
 
 ### 键盘布局
 

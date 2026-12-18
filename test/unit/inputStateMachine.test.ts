@@ -212,6 +212,21 @@ describe('InputStateMachine', () => {
     expect(view.caps['p'].label).toBe('命令面板');
   });
 
+  it('pins modifiers configured by the user', () => {
+    ctx.machine.setPinnedModifiers(['Ctrl']);
+    let view = ctx.machine.getView();
+    expect(view.modifiers).toEqual(['Ctrl']);
+    expect(view.pinnedModifiers).toEqual(['Ctrl']);
+    expect(view.caps['w'].label).toBe('窗口');
+
+    ctx.machine.keyDown(token('shift'));
+    view = ctx.machine.getView();
+    expect(view.modifiers).toEqual(['Ctrl', 'Shift']);
+
+    ctx.machine.setPinnedModifiers([]);
+    expect(ctx.machine.getView().modifiers).toEqual(['Shift']);
+  });
+
   it('supports manual mode and manual modifiers as a fallback', () => {
     ctx.machine.setManualMode('Insert');
     let view = ctx.machine.getView();

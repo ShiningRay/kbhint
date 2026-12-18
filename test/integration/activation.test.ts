@@ -11,8 +11,9 @@ const hoisted = vi.hoisted(() => {
       maxHelperRestarts: 0,
       vimModePollInterval: 1000,
       'import.vimSettings': false,
-      'import.vscodeKeybindings': false,
+      'import.vscodeKeybindings': true,
       mappings: [] as unknown[],
+      defaultModifiers: [] as string[],
     } as Record<string, unknown>,
     vimSettings: {} as Record<string, unknown>,
     commandHandlers: new Map<string, (...args: unknown[]) => unknown>(),
@@ -53,7 +54,19 @@ const hoisted = vi.hoisted(() => {
     },
     StatusBarAlignment: { Left: 1, Right: 2 },
     env: { openExternal: vi.fn(async () => true) },
-    extensions: { getExtension: vi.fn(() => undefined) },
+    extensions: {
+      getExtension: vi.fn(() => undefined),
+      all: [
+        {
+          id: 'demo.keys',
+          packageJSON: {
+            contributes: {
+              keybindings: [{ key: 'ctrl+shift+k', command: 'demo.command' }],
+            },
+          },
+        },
+      ],
+    },
     commands: {
       registerCommand: vi.fn((id: string, handler: (...args: unknown[]) => unknown) => {
         state.commandHandlers.set(id, handler);
@@ -132,8 +145,9 @@ describe('extension activation', () => {
       expect(state.commandHandlers.has(id)).toBe(true);
     }
 
-    // Status bar reflects the initial Normal mode and is visible.
-    expect(hoisted.statusBar.text).toContain('Normal');
+    // Without VSCodeVim the panel defaults to VIM OFF so VS Code keybindings
+    // drive the keyboard; the mode selector can still switch manually.
+    expect(hoisted.statusBar.text).toContain('Disabled');
     expect(hoisted.statusBar.show).toHaveBeenCalled();
 
     // The webview view provider is registered for the panel view.
@@ -185,7 +199,7 @@ describe('extension activation', () => {
 
     // Configuration changes re-import user mappings.
     state.messageListener?.({ type: 'toggleManualModifier', modifier: 'Ctrl' });
-    state.messageListener?.({ type: 'setManualMode', mode: null });
+    state.messageListener?.({ type: 'setManualMode', mode: 'Normal' });
     state.settings.mappings = [
       { keys: 'x', label: '测试', command: 'test.command' },
     ];
@@ -231,6 +245,31 @@ describe('extension activation', () => {
     expect((state.posted.at(-1)?.view as { modifiers: string[] }).modifiers).toContain('Ctrl');
     expect(hoisted.executeCommand).not.toHaveBeenCalled();
     state.messageListener?.({ type: 'pressKey', key: 'control' });
+
+    // Pinned modifiers from kbhint.defaultModifiers.
+    state.settings.defaultModifiers = ['Alt'];
+    await state.configListener?.({
+      affectsConfiguration: (section: string) =>
+        section === 'kbhint' || section === 'kbhint.defaultModifiers',
+    });
+    last = state.posted.at(-1);
+    expect((last?.view as { modifiers: string[] }).modifiers).toContain('Alt');
+    expect((last?.view as { pinnedModifiers: string[] }).pinnedModifiers).toEqual(['Alt']);
+    state.settings.defaultModifiers = [];
+    await state.configListener?.({
+      affectsConfiguration: (section: string) =>
+        section === 'kbhint' || section === 'kbhint.defaultModifiers',
+    });
+
+    // Auto-imported extension keybinding shows on the Ctrl+Shift layer.
+    state.messageListener?.({ type: 'toggleManualModifier', modifier: 'Ctrl' });
+    state.messageListener?.({ type: 'toggleManualModifier', modifier: 'Shift' });
+    last = state.posted.at(-1);
+    expect((last?.view as { caps: Record<string, { label?: string }> }).caps.k.label).toBe(
+      'Command',
+    );
+    state.messageListener?.({ type: 'toggleManualModifier', modifier: 'Ctrl' });
+    state.messageListener?.({ type: 'toggleManualModifier', modifier: 'Shift' });
 
     // Manual mode cycling.
     state.messageListener?.({ type: 'setManualMode', mode: null });

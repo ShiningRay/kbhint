@@ -99,7 +99,9 @@ function updateToolbar(): void {
     prefixLabel.textContent = `${prefixLabel.textContent} · ${view.prefixLabel}`;
   }
 
-  helperStatus.textContent = HELPER_TEXT[view.helperStatus];
+  const pinned =
+    view.pinnedModifiers.length > 0 ? ` · pinned ${view.pinnedModifiers.join('+')}` : '';
+  helperStatus.textContent = `${HELPER_TEXT[view.helperStatus]}${pinned}`;
   helperStatus.dataset.status = view.helperStatus;
 
   modeSelect.value = view.manualMode ? view.mode : '';

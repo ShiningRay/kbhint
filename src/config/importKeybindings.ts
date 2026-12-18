@@ -69,7 +69,7 @@ function parseKeybindings(text: string, source: string, warnings: string[]): Raw
   );
 }
 
-function extensionKeybindings(): RawKeybinding[] {
+export function extensionKeybindings(): RawKeybinding[] {
   const collected: RawKeybinding[] = [];
   for (const extension of vscode.extensions.all) {
     const manifest = extension.packageJSON as {

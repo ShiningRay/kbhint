@@ -14,3 +14,5 @@ vitest.config.ts
 .gitignore
 dist/**/*.map
 **/*.ts
+.vscode-dev-novim/**
+.vscode-ext-novim/**

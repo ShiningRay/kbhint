@@ -2,6 +2,7 @@
  * Typed access to the `kbhint.*` settings.
  */
 import * as vscode from 'vscode';
+import { Modifier, MODIFIER_ORDER } from '../core/types';
 
 export interface KbhintSettings {
   enabled: boolean;
@@ -14,6 +15,7 @@ export interface KbhintSettings {
   importVimSettings: boolean;
   importVSCodeKeybindings: boolean;
   userMappings: unknown[];
+  defaultModifiers: Modifier[];
 }
 
 export function readSettings(): KbhintSettings {
@@ -29,6 +31,9 @@ export function readSettings(): KbhintSettings {
     importVimSettings: config.get<boolean>('import.vimSettings', true),
     importVSCodeKeybindings: config.get<boolean>('import.vscodeKeybindings', true),
     userMappings: config.get<unknown[]>('mappings', []),
+    defaultModifiers: (config.get<string[]>('defaultModifiers', []) ?? []).filter(
+      (value): value is Modifier => (MODIFIER_ORDER as readonly string[]).includes(value),
+    ),
   };
 }
 

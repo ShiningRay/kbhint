@@ -68,6 +68,7 @@ export class InputStateMachine {
   private manualMode: VimMode | null = null;
   private physicalModifiers = new Set<Modifier>();
   private manualModifiers = new Set<Modifier>();
+  private pinnedModifiers = new Set<Modifier>();
   private prefix: KeyToken[] = [];
   private pressedToken: KeyToken | undefined;
   private helperStatus: HelperStatus = 'stopped';
@@ -182,6 +183,19 @@ export class InputStateMachine {
 
   getManualMode(): VimMode | null {
     return this.manualMode;
+  }
+
+  /** Modifiers configured to be treated as held (`kbhint.defaultModifiers`). */
+  setPinnedModifiers(modifiers: readonly Modifier[]): void {
+    const next = new Set(modifiers);
+    const unchanged =
+      next.size === this.pinnedModifiers.size &&
+      [...next].every((modifier) => this.pinnedModifiers.has(modifier));
+    if (unchanged) {
+      return;
+    }
+    this.pinnedModifiers = next;
+    this.emit();
   }
 
   toggleManualModifier(modifier: Modifier): void {
@@ -395,6 +409,7 @@ export class InputStateMachine {
       helperStatus: this.helperStatus,
       manualMode: this.manualMode !== null,
       manualModifiers: normalizeModifiers([...this.manualModifiers]),
+      pinnedModifiers: normalizeModifiers([...this.pinnedModifiers]),
     };
   }
 
@@ -410,7 +425,11 @@ export class InputStateMachine {
   }
 
   private effectiveModifiers(): Modifier[] {
-    return normalizeModifiers([...this.physicalModifiers, ...this.manualModifiers]);
+    return normalizeModifiers([
+      ...this.physicalModifiers,
+      ...this.manualModifiers,
+      ...this.pinnedModifiers,
+    ]);
   }
 
   private matcher(): PrefixMatcher {

@@ -53,6 +53,7 @@ unset ELECTRON_RUN_AS_NODE
 | Colemak 键位 | `h/j/k/l` 分别落在物理 H/Y/N/U；`k` 在物理 N、`j` 在物理 Y |
 | Colemak 原生事件 | 发送物理 G 键（Colemak `d`）产生前缀 `["d"]`，物理 W 完成后清除 |
 | 点击执行（真机） | `pressKey` 路径：`d`→`d` 经 `vim.remap` 实际删除一行；修饰键帽切换 Ctrl；命令帽执行 `kbhint.cycleManualMode` |
+| 无 VSCodeVim（真机） | `mode=Disabled`、自动导入扩展键位 88 条、`defaultModifiers=["Ctrl"]` 暴露 23 个 Ctrl 键帽、手动模式循环可用 |
 | 辅助进程 | `helperStatus=ok`，`listeningRequested=true` |
 
 ### 真实 OS 按键（被动监听）

@@ -139,6 +139,21 @@
           "type": "array",
           "default": [],
           "description": "User mappings. Each item: { \"modes\"?: [\"Normal\"|\"Insert\"|\"Visual\"|...], \"keys\": \"dd\" or [\"d\",\"d\"], \"label\": string, \"icon\"?: string, \"description\"?: string }."
+        },
+        "kbhint.defaultModifiers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "Ctrl",
+              "Alt",
+              "Shift",
+              "Meta"
+            ]
+          },
+          "uniqueItems": true,
+          "default": [],
+          "markdownDescription": "Modifier keys treated as held by default, so their layer is always visible. Useful when VSCodeVim is not installed: `[\"Ctrl\"]` shows Ctrl operations, `[\"Ctrl\",\"Shift\"]` shows the Ctrl+Shift layer."
         }
       }
     }

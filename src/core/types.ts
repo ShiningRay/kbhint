@@ -125,6 +125,8 @@ export interface KeyboardView {
   helperStatus: HelperStatus;
   manualMode: boolean;
   manualModifiers: Modifier[];
+  /** Modifiers pinned by `kbhint.defaultModifiers`. */
+  pinnedModifiers: Modifier[];
 }
 
 /** Raw key event as produced by the native helper. */

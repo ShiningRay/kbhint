@@ -52,6 +52,7 @@ function makeView(overrides: Partial<KeyboardView> = {}): KeyboardView {
     helperStatus: 'ok',
     manualMode: false,
     manualModifiers: [],
+    pinnedModifiers: [],
     ...overrides,
   };
 }

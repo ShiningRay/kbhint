@@ -9,7 +9,8 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import ansi60Layout from '../data/layouts/ansi60.json';
 import colemakLayout from '../data/layouts/colemak.json';
-import { importVSCodeKeybindings } from './config/importKeybindings';
+import { extensionKeybindings, importVSCodeKeybindings } from './config/importKeybindings';
+import { keybindingsToHints } from './config/vscodeKeybindings';
 import { readSettings } from './config/settings';
 import { parseUserMappings } from './config/userMappings';
 import { readVimSettingsHints } from './config/vimSettings';
@@ -101,6 +102,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Kbhint
     capKeyForToken: (token) => capKeyForToken(layoutMap, token),
   });
   registry.setSourceHints('builtin', loadBuiltinHints());
+  stateMachine.setPinnedModifiers(current.defaultModifiers);
 
   const replayVimKeys = async (keys: string[]): Promise<boolean> => {
     if (vscode.extensions.getExtension('vscodevim.vim') === undefined) {
@@ -278,7 +280,24 @@ export async function activate(context: vscode.ExtensionContext): Promise<Kbhint
       }),
     );
     const result = await provider.start();
-    if (result.status !== 'active' && result.status !== 'no-editor') {
+    if (result.status === 'not-installed') {
+      // Without VSCodeVim there is no Vim mode: default to VIM OFF so VS Code
+      // keybindings (not Vim hints) drive the keyboard. The mode selector can
+      // still switch to a Vim mode manually.
+      stateMachine.setMode('Disabled');
+      if (current.importVSCodeKeybindings) {
+        const imported = keybindingsToHints(extensionKeybindings(), {
+          source: 'vscode-extension',
+          idPrefix: 'vscode.extension',
+          confidence: (binding) => (binding.when !== undefined ? 'approximate' : 'exact'),
+        });
+        registry.setSourceHints('vscode-extension', imported);
+      }
+      panel.showNotice(
+        'info',
+        'VSCodeVim not found: showing VS Code keybindings. Run "kbhint: Import VS Code Keybindings" for user and default bindings, or pick a Vim mode manually.',
+      );
+    } else if (result.status !== 'active' && result.status !== 'no-editor') {
       panel.showNotice(
         'info',
         'VSCodeVim mode is unavailable. Use the mode selector or the manual buttons below.',
@@ -516,6 +535,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<Kbhint
         void vscode.window.showInformationMessage(
           'kbhint: reload the window to apply kbhint.enabled.',
         );
+      }
+      if (event.affectsConfiguration('kbhint.defaultModifiers')) {
+        stateMachine.setPinnedModifiers(current.defaultModifiers);
       }
       if (event.affectsConfiguration('kbhint.mappings')) {
         applyUserMappings(current.userMappings, true);
