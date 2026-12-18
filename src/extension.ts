@@ -15,7 +15,7 @@ import { parseUserMappings } from './config/userMappings';
 import { readVimSettingsHints } from './config/vimSettings';
 import { loadBuiltinHints } from './core/builtinHints';
 import { InputStateMachine } from './core/inputStateMachine';
-import { canonicalizeRawEvent } from './core/keyCanonicalizer';
+import { canonicalizeRawEvent, formatToken } from './core/keyCanonicalizer';
 import {
   capKeyForToken,
   createLayoutMap,
@@ -82,6 +82,8 @@ export interface KbhintApi {
   getState(): ReturnType<InputStateMachine['getState']>;
   getView(): ReturnType<InputStateMachine['getView']>;
   getDiagnostics(): KbhintDiagnostics;
+  /** Press a keyboard cap exactly as a webview click would (used by e2e tests). */
+  pressKey(key: string): Promise<void>;
 }
 
 export async function activate(context: vscode.ExtensionContext): Promise<KbhintApi> {
@@ -100,11 +102,94 @@ export async function activate(context: vscode.ExtensionContext): Promise<Kbhint
   });
   registry.setSourceHints('builtin', loadBuiltinHints());
 
+  const replayVimKeys = async (keys: string[]): Promise<boolean> => {
+    if (vscode.extensions.getExtension('vscodevim.vim') === undefined) {
+      void vscode.window.showWarningMessage(
+        'kbhint: executing Vim keys requires the VSCodeVim extension.',
+      );
+      return false;
+    }
+    try {
+      await vscode.commands.executeCommand('vim.remap', { after: keys });
+      return true;
+    } catch (error) {
+      void vscode.window.showWarningMessage(
+        `kbhint: could not replay Vim keys (${String(error)}).`,
+      );
+      return false;
+    }
+  };
+
+  const pressKey = async (capKey: string): Promise<void> => {
+    const cap = stateMachine.getView().caps[capKey];
+    if (cap === undefined) {
+      return;
+    }
+
+    switch (cap.key) {
+      case 'control':
+        stateMachine.toggleManualModifier('Ctrl');
+        return;
+      case 'alt':
+        stateMachine.toggleManualModifier('Alt');
+        return;
+      case 'shift':
+        stateMachine.toggleManualModifier('Shift');
+        return;
+      case 'meta':
+        stateMachine.toggleManualModifier('Meta');
+        return;
+      default:
+        break;
+    }
+
+    // Prefix caps stay navigable: press the token instead of running a leaf.
+    if (cap.state === 'prefix' && cap.token !== undefined) {
+      if (await replayVimKeys([formatToken(cap.token)])) {
+        stateMachine.keyDown(cap.token);
+        stateMachine.keyUp(cap.token);
+      }
+      return;
+    }
+
+    if (cap.vimAfter !== undefined && cap.vimAfter.length > 0) {
+      if (!(await replayVimKeys(cap.vimAfter))) {
+        return;
+      }
+    }
+
+    if (cap.command !== undefined) {
+      await vscode.commands.executeCommand(cap.command);
+      if (cap.state === 'next') {
+        stateMachine.clearPrefix();
+      }
+      return;
+    }
+
+    if (cap.vimAfter !== undefined) {
+      if (cap.state === 'next') {
+        stateMachine.clearPrefix();
+      }
+      return;
+    }
+
+    if (cap.token === undefined) {
+      return;
+    }
+    if (await replayVimKeys([formatToken(cap.token)])) {
+      stateMachine.keyDown(cap.token);
+      stateMachine.keyUp(cap.token);
+    }
+  };
+
   const panel = new KeyboardPanel(
     context.extensionUri,
     stateMachine,
     layout,
     current.showOnlyMapped,
+    (key) => {
+      void pressKey(key);
+    },
   );
   context.subscriptions.push(panel);
   context.subscriptions.push(
@@ -480,5 +565,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<Kbhint
         modeProviderLog: modeProvider?.getDebugLog() ?? [],
       };
     },
+    pressKey,
   };
 }

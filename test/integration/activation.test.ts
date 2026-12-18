@@ -186,7 +186,9 @@ describe('extension activation', () => {
     // Configuration changes re-import user mappings.
     state.messageListener?.({ type: 'toggleManualModifier', modifier: 'Ctrl' });
     state.messageListener?.({ type: 'setManualMode', mode: null });
-    state.settings.mappings = [{ keys: 'x', label: '测试' }];
+    state.settings.mappings = [
+      { keys: 'x', label: '测试', command: 'test.command' },
+    ];
     await state.configListener?.({
       affectsConfiguration: (section: string) =>
         section === 'kbhint' || section === 'kbhint.mappings',
@@ -194,6 +196,38 @@ describe('extension activation', () => {
     await flush();
     last = state.posted.at(-1);
     expect((last?.view as { caps: Record<string, { label?: string }> }).caps.x.label).toBe('测试');
+
+    // Clicking a command hint runs the VS Code command.
+    hoisted.executeCommand.mockClear();
+    state.messageListener?.({ type: 'pressKey', key: 'x' });
+    await flush();
+    expect(hoisted.executeCommand).toHaveBeenCalledWith('test.command');
+
+    // Clicking a Vim hint replays the key and mirrors it locally.
+    hoisted.vscode.extensions.getExtension.mockReturnValue({ id: 'vscodevim.vim' });
+    hoisted.executeCommand.mockClear();
+    state.messageListener?.({ type: 'pressKey', key: 'h' });
+    await flush();
+    expect(hoisted.executeCommand).toHaveBeenCalledWith('vim.remap', { after: ['h'] });
+
+    hoisted.executeCommand.mockClear();
+    state.messageListener?.({ type: 'pressKey', key: 'd' });
+    await flush();
+    expect(hoisted.executeCommand).toHaveBeenCalledWith('vim.remap', { after: ['d'] });
+    expect((state.posted.at(-1)?.view as { prefix: string[] }).prefix).toEqual(['d']);
+
+    hoisted.executeCommand.mockClear();
+    state.messageListener?.({ type: 'pressKey', key: 'w' });
+    await flush();
+    expect(hoisted.executeCommand).toHaveBeenCalledWith('vim.remap', { after: ['w'] });
+    expect((state.posted.at(-1)?.view as { prefix: string[] }).prefix).toEqual([]);
+
+    // Clicking a modifier cap toggles the manual modifier instead of typing it.
+    hoisted.executeCommand.mockClear();
+    state.messageListener?.({ type: 'pressKey', key: 'control' });
+    expect((state.posted.at(-1)?.view as { modifiers: string[] }).modifiers).toContain('Ctrl');
+    expect(hoisted.executeCommand).not.toHaveBeenCalled();
+    state.messageListener?.({ type: 'pressKey', key: 'control' });
 
     // Manual mode cycling.
     state.messageListener?.({ type: 'setManualMode', mode: null });

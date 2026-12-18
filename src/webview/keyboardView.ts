@@ -172,6 +172,34 @@ mustGet('clear-prefix').addEventListener('click', () => {
   vscode.postMessage({ type: 'clearPrefix' });
 });
 
+function pressCap(element: HTMLElement): void {
+  const key = element.dataset.key;
+  if (key !== undefined) {
+    hideNotice();
+    vscode.postMessage({ type: 'pressKey', key });
+  }
+}
+
+keyboard.addEventListener('click', (event) => {
+  const target = (event.target as HTMLElement).closest<HTMLElement>('.key[data-key]');
+  if (target === null || !target.classList.contains('executable')) {
+    return;
+  }
+  pressCap(target);
+});
+
+keyboard.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' && event.key !== ' ') {
+    return;
+  }
+  const target = (event.target as HTMLElement).closest<HTMLElement>('.key[data-key]');
+  if (target === null || !target.classList.contains('executable')) {
+    return;
+  }
+  event.preventDefault();
+  pressCap(target);
+});
+
 for (const mode of VIM_MODES) {
   const option = document.createElement('option');
   option.value = mode;

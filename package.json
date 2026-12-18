@@ -2,7 +2,7 @@
   "name": "kbhint",
   "displayName": "kbhint",
   "description": "Mode-aware keyboard shortcut hints for VS Code and VSCodeVim",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "kbhint",
   "license": "MIT",
   "private": true,

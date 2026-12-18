@@ -118,6 +118,42 @@ async function run() {
   caps = api.getView().caps;
   assert.strictEqual(caps.k && caps.k.label, '上移', 'ANSI k should sit on physical K');
 
+  // Click-to-execute path (same code as a webview key click): dd must really
+  // delete a line through VSCodeVim, and local prefix state must follow.
+  const beforeLines = document.lineCount;
+  await vimKeys(['<Esc>']);
+  await waitFor(() => api.getState().mode === 'Normal', MODE_TIMEOUT_MS, 'Normal before click test');
+  await api.pressKey('d');
+  await waitFor(() => api.getState().prefix.length === 1, MODE_TIMEOUT_MS, 'clicked d prefix');
+  await api.pressKey('d');
+  await waitFor(() => api.getState().prefix.length === 0, MODE_TIMEOUT_MS, 'clicked dd completed');
+  await waitFor(() => document.lineCount === beforeLines - 1, MODE_TIMEOUT_MS, 'dd deleted a line');
+  console.log('kbhint e2e: click dd deleted a line');
+
+  // Clicking a modifier cap toggles the manual modifier layer.
+  await api.pressKey('control');
+  await waitFor(() => api.getState().modifiers.includes('Ctrl'), MODE_TIMEOUT_MS, 'manual Ctrl');
+  await api.pressKey('control');
+  await waitFor(() => !api.getState().modifiers.includes('Ctrl'), MODE_TIMEOUT_MS, 'manual Ctrl off');
+  console.log('kbhint e2e: modifier cap toggles');
+
+  // Clicking a command hint runs the command.
+  const kbhintConfig = vscode.workspace.getConfiguration('kbhint');
+  await kbhintConfig.update(
+    'mappings',
+    [{ keys: 'x', label: 'e2e', command: 'kbhint.cycleManualMode' }],
+    vscode.ConfigurationTarget.Global,
+  );
+  await waitFor(() => api.getView().caps.x !== undefined, MODE_TIMEOUT_MS, 'command cap');
+  await api.pressKey('x');
+  await waitFor(() => api.getDiagnostics().manualMode === 'Normal', MODE_TIMEOUT_MS, 'command executed');
+  for (let index = 0; index < 8; index += 1) {
+    await vscode.commands.executeCommand('kbhint.cycleManualMode');
+  }
+  await kbhintConfig.update('mappings', [], vscode.ConfigurationTarget.Global);
+  await waitFor(() => api.getDiagnostics().manualMode === null, MODE_TIMEOUT_MS, 'manual reset');
+  console.log('kbhint e2e: command cap executed');
+
   // Prefix state is driven by the passive native listener, not by VSCodeVim,
   // so it is covered by the InputStateMachine tests. The optional native block
   // below exercises it with real OS keystrokes when the environment allows.

@@ -212,6 +212,24 @@ select {
   box-shadow: inset 0 0 0 1px var(--vscode-charts-blue, #3794ff);
 }
 
+.key.executable {
+  cursor: pointer;
+}
+
+.key.executable:hover {
+  border-color: var(--vscode-focusBorder);
+  filter: brightness(1.15);
+}
+
+.key.executable:active {
+  transform: translateY(1px);
+}
+
+.key.executable:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 1px;
+}
+
 .key.has-more::after {
   content: '…';
   position: absolute;

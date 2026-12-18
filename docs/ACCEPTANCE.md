@@ -52,6 +52,7 @@ unset ELECTRON_RUN_AS_NODE
 | 布局切换 | `ansi60` → `colemak` → `ansi60` 实时切换，面板收到 layout 消息 |
 | Colemak 键位 | `h/j/k/l` 分别落在物理 H/Y/N/U；`k` 在物理 N、`j` 在物理 Y |
 | Colemak 原生事件 | 发送物理 G 键（Colemak `d`）产生前缀 `["d"]`，物理 W 完成后清除 |
+| 点击执行（真机） | `pressKey` 路径：`d`→`d` 经 `vim.remap` 实际删除一行；修饰键帽切换 Ctrl；命令帽执行 `kbhint.cycleManualMode` |
 | 辅助进程 | `helperStatus=ok`，`listeningRequested=true` |
 
 ### 真实 OS 按键（被动监听）
@@ -75,6 +76,12 @@ VSCodeVim 1.33.1 的 `activate()` 返回 `undefined`，`extension.exports` 为�
 - 单元测试覆盖：布局继承、物理码到 Colemak 字母、Shift 字符（`;`→`:`、`o`→`O`）、反向查找、键帽图例、原生事件规范化、状态机高亮落点。
 - 真机 e2e：切到 Colemak 后 Normal 层 `h/j/k/l` 标签分别出现在物理 H/Y/N/U；切回 ANSI 后恢复。
 - 原生监听：Colemak 下按物理 G（`d`）出现 operator-pending 前缀，按物理 W 完成组合，证明布局换算贯穿原生事件链路。
+
+### 点击执行
+
+- 集成测试：命令帽调用 `executeCommand`；Vim 帽调用 `vim.remap` 并同步本地前缀；修饰键帽只切换手动层。
+- 真机 e2e：与 webview 点击共用同一 `pressKey` 路径，验证 `dd` 删除行、修饰键切换、命令执行。
+- webview 的实际鼠标点击未自动化（需要 DOM 自动化），但其消息处理路径已被集成测试覆盖。
 
 ## 未验证 / 受环境限制
 

@@ -250,6 +250,7 @@ export class InputStateMachine {
           state: held ? 'modifier' : 'idle',
           label: modifier === 'Meta' ? '⌘' : modifier,
           hintIds: [],
+          token: { code: key, key, modifiers: [] },
         },
         0,
       );
@@ -271,6 +272,9 @@ export class InputStateMachine {
             icon: hint?.icon,
             hintIds: hint ? [hint.id] : [],
             sequence: this.prefix.map(formatToken).join(' '),
+            token,
+            ...(hint?.command !== undefined ? { command: hint.command } : {}),
+            ...(hint?.vimAfter !== undefined ? { vimAfter: hint.vimAfter } : {}),
           },
           // Prefix caps are stronger than ordinary mapped caps.
           -1,
@@ -296,6 +300,9 @@ export class InputStateMachine {
               description: nextHint.description,
               hintIds: [nextHint.id],
               sequence: nextHint.sequence.map(formatToken).join(' '),
+              token: nextToken,
+              ...(nextHint.command !== undefined ? { command: nextHint.command } : {}),
+              ...(nextHint.vimAfter !== undefined ? { vimAfter: nextHint.vimAfter } : {}),
             },
             -2,
           );
@@ -316,6 +323,9 @@ export class InputStateMachine {
               description: hint.description,
               hintIds: hint.sequence.length > 0 ? [hint.id] : [],
               sequence: hint.sequence.map(formatToken).join(' '),
+              token: lastToken,
+              ...(hint.command !== undefined ? { command: hint.command } : {}),
+              ...(hint.vimAfter !== undefined ? { vimAfter: hint.vimAfter } : {}),
             },
             -2,
           );
@@ -338,6 +348,9 @@ export class InputStateMachine {
             hintIds: [hint.id],
             sequence: hint.sequence.map(formatToken).join(' '),
             hasMore: hint.sequence.length > 1 || startsPrefix,
+            token: first,
+            ...(hint.command !== undefined ? { command: hint.command } : {}),
+            ...(hint.vimAfter !== undefined ? { vimAfter: hint.vimAfter } : {}),
           },
           // Prefer shorter hints, then hints that open a longer sequence.
           hint.sequence.length * 2 + (startsPrefix ? 0 : 1),
@@ -356,6 +369,7 @@ export class InputStateMachine {
               state: 'active',
               label: formatToken(this.pressedToken),
               hintIds: [],
+              token: this.pressedToken,
             };
     }
 

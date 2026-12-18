@@ -27,6 +27,7 @@ export class KeyboardPanel implements vscode.WebviewViewProvider, vscode.Disposa
     private readonly stateMachine: InputStateMachine,
     private layout: KeyboardLayout,
     showOnlyMapped: boolean,
+    private readonly onPressKey: (key: string) => void = () => undefined,
   ) {
     this.latestView = stateMachine.getView();
     this.showOnlyMapped = showOnlyMapped;
@@ -100,6 +101,9 @@ export class KeyboardPanel implements vscode.WebviewViewProvider, vscode.Disposa
         break;
       case 'clearPrefix':
         this.stateMachine.clearPrefix();
+        break;
+      case 'pressKey':
+        this.onPressKey(message.key);
         break;
       default:
         break;

@@ -16,6 +16,7 @@ kbhint 在底部 Panel 常驻显示一把 ANSI 60% 键盘：每个有映射的�
 - 前缀与和弦：`d`、`c`、`y`、`g`、`z`、`Ctrl+w` 等；默认 1000ms 超时重置。
 - 内置 Normal / Insert / Visual 策展映射，覆盖常见移动、操作符、窗口、搜索、折叠等操作。
 - 字符布局可选 ANSI/US 或 Colemak：Vim 键位按所选布局换算到物理键，键帽图例同步变化。
+- 键帽可点击执行：Vim 提示通过 `vim.remap` 重放按键，命令类提示直接执行 VS Code 命令；点击前缀键进入下一跳候选，点击 Ctrl/Alt/Shift/⌘ 帽切换手动修饰层。
 - 导入来源：
   - VSCodeVim 的 `vim.*ModeKeyBindings` 设置；
   - VS Code 用户 `keybindings.json`；
@@ -39,6 +40,7 @@ kbhint 在底部 Panel 常驻显示一把 ANSI 60% 键盘：每个有映射的�
 2. 装上 VSCodeVim 后，在编辑器里切换 Vim 模式，键盘面板会自动更新。
 3. 按住 Ctrl / Alt / Shift 查看对应层；按 `d`、`g`、`Ctrl+w` 查看下一跳候选。
 4. 辅助进程不可用时，用面板上的 Ctrl / Alt / Shift / ⌘ 按钮和模式下拉框继续使用。
+5. 点击键帽即可执行：有命令的映射直接运行命令；Vim 映射重放对应按键；前缀键点击后展开候选。执行 Vim 按键需要安装 VSCodeVim。
 
 ## 设置
 
@@ -99,6 +101,7 @@ kbhint 在底部 Panel 常驻显示一把 ANSI 60% 键盘：每个有映射的�
 - 点击键帽执行命令、vscode-neovim / Neovim、更多布局、可视化映射编辑器属于后续扩展。
 - macOS 上 Ctrl / Alt / Shift 实时层依赖 Accessibility 权限与物理按键；自动化测试只覆盖普通键与状态机逻辑。
 - 字符布局当前支持 US/QWERTY 与 Colemak；Dvorak、Colemak-DH 等尚未内置。
+- 点击执行依赖活动编辑器：Vim 按键通过 VSCodeVim 的 `vim.remap` 重放；未安装 VSCodeVim 时只有命令类提示可执行。
 
 ## 开发
 

@@ -106,6 +106,12 @@ export interface KeyCap {
   /** True when the cap starts a longer sequence (operator pending, chord). */
   hasMore?: boolean;
   hintIds: string[];
+  /** Canonical key this cap would press, used for click-to-execute. */
+  token?: KeyToken;
+  /** VS Code command the best hint would run on click. */
+  command?: string;
+  /** Vim keys the best hint would replay on click. */
+  vimAfter?: string[];
 }
 
 /** Everything the webview needs to draw the current keyboard layer. */
@@ -144,7 +150,8 @@ export type WebviewToHostMessage =
   | { type: 'ready' }
   | { type: 'toggleManualModifier'; modifier: Modifier }
   | { type: 'setManualMode'; mode: VimMode | null }
-  | { type: 'clearPrefix' };
+  | { type: 'clearPrefix' }
+  | { type: 'pressKey'; key: string };
 
 /** A keyboard layout definition loaded from `data/layouts`. */
 export interface KeyboardLayout {

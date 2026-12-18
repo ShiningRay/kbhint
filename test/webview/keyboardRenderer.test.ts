@@ -46,6 +46,7 @@ function makeView(overrides: Partial<KeyboardView> = {}): KeyboardView {
         hintIds: ['vim.normal.dd'],
         description: 'Delete line',
         sequence: 'd d',
+        token: { code: 'KeyD', key: 'd', modifiers: [] },
       },
     },
     helperStatus: 'ok',
@@ -68,6 +69,8 @@ describe('renderKeyboard', () => {
     expect(d?.querySelector('.hint-label')?.textContent).toBe('删除');
     expect(d?.querySelector('svg.icon')).not.toBeNull();
     expect(d?.title).toBe('Delete line\nd d');
+    expect(d?.classList.contains('executable')).toBe(true);
+    expect(d?.getAttribute('role')).toBe('button');
 
     const h = container.querySelector<HTMLElement>('[data-key="h"]');
     expect(h?.classList.contains('state-idle')).toBe(true);

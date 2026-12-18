@@ -73,6 +73,7 @@ describe('InputStateMachine', () => {
     expect(view.mode).toBe('Normal');
     expect(view.caps['h'].state).toBe('mapped');
     expect(view.caps['h'].label).toBe('左移');
+    expect(view.caps['h'].token?.key).toBe('h');
     expect(view.caps['d'].hasMore).toBe(true);
     expect(view.caps['g'].state).toBe('mapped');
     expect(view.caps['control'].state).toBe('idle');
@@ -103,6 +104,7 @@ describe('InputStateMachine', () => {
     expect(view.caps['d'].state).toBe('next');
     expect(view.caps['w'].state).toBe('next');
     expect(view.caps['w'].label).toBe('删除词');
+    expect(view.caps['w'].token?.key).toBe('w');
 
     ctx.machine.keyDown(token('w'));
     view = ctx.machine.getView();
@@ -183,6 +185,17 @@ describe('InputStateMachine', () => {
     expect(ctx.machine.getManualMode()).toBeNull();
   });
 
+  it('exposes the executable action of the winning hint', () => {
+    ctx.registry.setSourceHints('user', [
+      hint('cmd', 'Normal', 'x', { label: '命令', command: 'test.command' }),
+      hint('after', 'Normal', 'q', { label: '重放', vimAfter: ['u'] }),
+    ]);
+    const view = ctx.machine.getView();
+    expect(view.caps['x'].command).toBe('test.command');
+    expect(view.caps['q'].vimAfter).toEqual(['u']);
+    expect(view.caps['q'].token?.key).toBe('q');
+  });
+
   it('recomputes after registry changes', () => {
     ctx.registry.setSourceHints('builtin', [hint('x', 'Normal', 'x', { label: '新键' })]);
     const view = ctx.machine.getView();
@@ -233,6 +246,7 @@ describe('InputStateMachine with a Colemak layout', () => {
     // Colemak: k is on physical KeyN, h stays on KeyH, e is on KeyK.
     expect(view.caps['n'].label).toBe('上移');
     expect(view.caps['h'].label).toBe('左移');
+    expect(view.caps['h'].token?.key).toBe('h');
     expect(view.caps['k'].label).toBe('词尾');
     expect(view.caps['e']).toBeUndefined();
   });

@@ -55,6 +55,11 @@ export function renderKey(
     if (cap.hasMore === true) {
       element.classList.add('has-more');
     }
+    if (cap.token !== undefined || cap.command !== undefined) {
+      element.classList.add('executable');
+      element.setAttribute('role', 'button');
+      element.tabIndex = 0;
+    }
 
     if (cap.icon !== undefined || cap.label !== undefined) {
       const hint = document.createElement('span');
