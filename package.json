@@ -150,7 +150,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "vscode:prepublish": "npm run build",
-    "package": "vsce package --allow-missing-repository"
+    "package": "vsce package --allow-missing-repository",
+    "release:marketplace": "vsce publish"
   },
   "dependencies": {
     "uiohook-napi": "^1.5.5"
@@ -163,5 +164,14 @@
     "jsdom": "^26.0.0",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"
+  },
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ShiningRay/kbhint.git"
+  },
+  "homepage": "https://github.com/ShiningRay/kbhint#readme",
+  "bugs": {
+    "url": "https://github.com/ShiningRay/kbhint/issues"
   }
 }
